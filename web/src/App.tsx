@@ -37,6 +37,7 @@ import {
 
 // The /teams marketing page and its motion CSS load in their own chunk, so they never weigh on the app bundle.
 const TeamsPage = lazy(() => import('./teams/TeamsPage'));
+const ContactPage = lazy(() => import('./teams/ContactPage'));
 
 const DevKit = import.meta.env.DEV ? lazy(() => import('./pages/DevKit')) : null;
 
@@ -49,6 +50,7 @@ const DevKit = import.meta.env.DEV ? lazy(() => import('./pages/DevKit')) : null
  *   /messages/*, and /admin/*, while Manage, Settings, and 404 keep NavRail drawer-only.
  * - Standalone links (about, terms, privacy, password reset, unsubscribe) use SITE_PAGE.
  * - /teams (marketing landing for product teams) is lazy-loaded and draws its own chrome (MARKETING_PAGE).
+ * - /contact (the Enterprise "Talk to us" form) is lazy-loaded in the same bare frame.
  */
 export const routes = [
   {
@@ -90,6 +92,15 @@ export const routes = [
         element: (
           <Suspense fallback={<div className="min-h-dvh bg-page" />}>
             <TeamsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'contact',
+        handle: MARKETING_PAGE,
+        element: (
+          <Suspense fallback={<div className="min-h-dvh bg-page" />}>
+            <ContactPage />
           </Suspense>
         ),
       },

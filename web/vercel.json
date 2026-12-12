@@ -107,6 +107,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/contact",
+      "destination": "/app.html"
+    },
+    {
       "source": "/privacy",
       "destination": "/app.html"
     },

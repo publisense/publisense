@@ -50,8 +50,7 @@ describe('/teams marketing page', () => {
       expect(link.getAttribute('href')).toBe('/search');
     }
     expect(screen.getAllByRole('button', { name: /Claim your board/ }).length).toBeGreaterThan(0);
-    const notes = screen.getAllByRole('note');
-    expect(notes.length).toBeGreaterThanOrEqual(1);
+    const notes = screen.queryAllByRole('note');
     // Decided copy no longer shows as placeholders; no testimonials section.
     expect(notes.some((n) => /quotes|grey tiles|eligibility/.test(n.textContent ?? ''))).toBe(false);
     expect(screen.queryByRole('region', { name: 'Proof' })).toBeNull();
@@ -101,9 +100,17 @@ describe('/teams marketing page', () => {
     expect(within(pricing).queryByText('$39')).toBeNull();
     expect(within(pricing).getByText(/\+\$25\/mo per extra/)).toBeTruthy();
     expect(within(pricing).getByRole('button', { name: /Claim your board free/ })).toBeTruthy();
-    for (const link of within(pricing).getAllByRole('link', { name: /Request early access|Talk to us/ })) {
-      expect(link.getAttribute('href')).toBe('#');
-    }
+    expect(within(pricing).getAllByRole('button', { name: 'Request early access' })).toHaveLength(2);
+    expect(within(pricing).getByRole('link', { name: 'Talk to us' }).getAttribute('href')).toBe('/contact');
+  });
+
+  it('trust section links the real legal pages and states account export and deletion', async () => {
+    renderTeams();
+    const trust = await screen.findByRole('region', { name: 'Trust and privacy' });
+    expect(within(trust).getByRole('link', { name: 'Privacy Policy' }).getAttribute('href')).toBe('/privacy');
+    expect(within(trust).getByRole('link', { name: 'Terms of Service' }).getAttribute('href')).toBe('/terms');
+    expect(within(trust).getByText(/delete your account anytime from Settings/)).toBeTruthy();
+    expect(within(trust).queryByRole('note')).toBeNull();
   });
 
   it('logo wall shows live boards with logos, linking to their boards', async () => {

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { Link } from 'react-router';
 import { useBoards } from '../api/boardHooks';
 import { isLive, logoSrc, type Board } from '../api/boards';
+import type { LeadPlan } from '../api/leads';
 import { useClaim } from '../claim/ClaimDialog';
 import { cx } from '../lib/cx';
 import { usePageTitle } from '../lib/usePageTitle';
@@ -9,6 +10,7 @@ import { LandingFooter } from '../pages/LandingPage';
 import { BrandSymbol } from '../shell/BrandMark';
 import { Icon, type IconName } from '../ui';
 import { HeroDemo } from './HeroDemo';
+import { EarlyAccessDialog } from './LeadForms';
 import { ClaimMock, CompanyMock, ShipMock, SoloMock, StartupMock, TriageMock } from './mocks';
 import { usePauseOffscreen, useReducedMotion, useReveal, useScrolledPast, useSpotlight } from './motion';
 import './teams.css';
@@ -55,6 +57,19 @@ function FindLink({ variant = 'secondary', size = 'md', children = 'Find your pr
     <Link to="/search" className={cx(BTN[variant], SIZE[size])}>
       {children}
     </Link>
+  );
+}
+
+/** "Request early access" (Team, Hub): opens the request dialog with the plan filled in. */
+function EarlyAccessButton({ plan, children }: { plan: LeadPlan; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={cx(BTN.secondary, SIZE.md)}>
+        {children}
+      </button>
+      <EarlyAccessDialog open={open} plan={plan} onClose={() => setOpen(false)} />
+    </>
   );
 }
 
@@ -679,8 +694,7 @@ function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
       title: 'Users stay in control.',
       body: (
         <>
-          Every email has a one-click unsubscribe.
-          <Placeholder className="mt-3">add &ldquo;export or delete your account anytime&rdquo; once the delete-account function is confirmed live.</Placeholder>
+          Every email has a one-click unsubscribe. Export your data or delete your account anytime from Settings.
         </>
       ),
       icon: 'user',
@@ -701,7 +715,17 @@ function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
           </div>
         ))}
       </div>
-      <Placeholder className="tm-reveal mt-4">add a link to the Privacy Policy and a security page if one is written.</Placeholder>
+      <p className="tm-reveal mt-6 mb-0 text-center text-base text-ink-secondary">
+        Read our{' '}
+        <Link to="/privacy" className="tm-link font-semibold text-ink">
+          Privacy Policy
+        </Link>{' '}
+        and{' '}
+        <Link to="/terms" className="tm-link font-semibold text-ink">
+          Terms of Service
+        </Link>
+        .
+      </p>
     </Section>
   );
 }
@@ -721,7 +745,8 @@ type Tier = {
   /** Hub's lead feature, emphasised above the list. */
   lead?: string;
   features: Feature[];
-  cta: { label: string; kind: 'claim' | 'link' };
+  /** claim opens the claim flow, early_access the request dialog for `plan`, contact links to /contact. */
+  cta: { label: string; kind: 'claim' } | { label: string; kind: 'early_access'; plan: LeadPlan } | { label: string; kind: 'contact' };
 };
 
 /* Pricing v2 draft (Dec 12 2026). Amounts as agreed; may change before general availability. */
@@ -758,7 +783,7 @@ const TIERS: Tier[] = [
       { text: 'Private team notes' },
       { text: '2,000 AI credits / month' },
     ],
-    cta: { label: 'Request early access', kind: 'link' },
+    cta: { label: 'Request early access', kind: 'early_access', plan: 'Team' },
   },
   {
     name: 'Hub',
@@ -775,7 +800,7 @@ const TIERS: Tier[] = [
       { text: 'CSV & API exports' },
       { text: '10,000 AI credits / month' },
     ],
-    cta: { label: 'Request early access', kind: 'link' },
+    cta: { label: 'Request early access', kind: 'early_access', plan: 'Hub' },
   },
   {
     name: 'Enterprise',
@@ -789,7 +814,7 @@ const TIERS: Tier[] = [
       { text: 'Security & legal review' },
       { text: 'Migration help & dedicated support' },
     ],
-    cta: { label: 'Talk to us', kind: 'link' },
+    cta: { label: 'Talk to us', kind: 'contact' },
   },
 ];
 
@@ -856,10 +881,12 @@ function TierCard({ tier, billing, index, spot }: { tier: Tier; billing: Billing
       </p>
       {tier.cta.kind === 'claim' ? (
         <ClaimButton>{tier.cta.label}</ClaimButton>
+      ) : tier.cta.kind === 'early_access' ? (
+        <EarlyAccessButton plan={tier.cta.plan}>{tier.cta.label}</EarlyAccessButton>
       ) : (
-        <a href="#" className={cx(BTN.secondary, SIZE.md)}>
+        <Link to="/contact" className={cx(BTN.secondary, SIZE.md)}>
           {tier.cta.label}
-        </a>
+        </Link>
       )}
       {tier.lead ? (
         <p className="m-0 flex items-start gap-3 rounded-md border border-brand bg-brand-soft px-3 py-2 text-base font-semibold text-ink">
