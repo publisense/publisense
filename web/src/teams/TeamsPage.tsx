@@ -959,7 +959,7 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
     q: 'Do we have to install anything?',
     a: "No. There's no SDK and no widget. Share the board link, or add the feedback badge to your README.",
   },
-  { q: 'Can we hide or reject posts?', a: <Placeholder>confirm exact moderation tools available to board teams before publishing.</Placeholder> },
+  { q: 'Can we hide or reject posts?', a: 'Yes. Your team can hide posts and replies, merge duplicates (and undo a merge), close posts you won’t pursue, and block accounts from your board. Anyone can report abuse to us.' },
   {
     q: 'How much does it cost?',
     a: 'Claiming your board is free, forever. Team is $39/mo per board billed yearly ($49 monthly) and adds unlimited seats, GitHub and Linear sync, a custom domain and 2,000 AI credits a month. Hub is $119/mo per hub billed yearly ($149 monthly) and adds cross-category demand benchmarks, up to 5 boards under one company and 10,000 AI credits a month. Extra AI credits are $10 per 1,000. Hub has a 14-day free trial, no card needed. Prices may change before general availability. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
