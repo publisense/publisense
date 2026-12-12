@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useBoards } from '../api/boardHooks';
+import { isLive, logoSrc, type Board } from '../api/boards';
 import { useClaim } from '../claim/ClaimDialog';
 import { cx } from '../lib/cx';
 import { usePageTitle } from '../lib/usePageTitle';
@@ -170,7 +172,19 @@ function Hero() {
 
 // ------------------------------------------------------- 3. logo wall
 
-function LogoTile() {
+/** Fewer live boards with logos than this and the wall stays on skeleton tiles. */
+export const LOGO_WALL_MIN = 6;
+const LOGO_WALL_MAX = 24;
+
+/** Live boards that have a logo, most active first (posts, then followers). Read only. */
+export function pickLogoBoards(boards: Board[] | undefined): Board[] {
+  return (boards ?? [])
+    .filter((b) => isLive(b) && Boolean(b.logo_path))
+    .sort((a, b) => b.post_count - a.post_count || b.follower_count - a.follower_count || a.name.localeCompare(b.name))
+    .slice(0, LOGO_WALL_MAX);
+}
+
+function SkeletonTile() {
   return (
     <span className="tm-tile mx-2 flex shrink-0 items-center gap-2 rounded-md border border-line bg-subtle px-4">
       <span className="size-6 shrink-0 rounded-sm bg-elevated" />
@@ -179,14 +193,32 @@ function LogoTile() {
   );
 }
 
-function MarqueeRow({ reverse = false }: { reverse?: boolean }) {
-  // Two identical halves, so translating the track by -50% loops seamlessly.
+function BoardTile({ board, hidden }: { board: Board; hidden: boolean }) {
+  const src = logoSrc(board);
+  return (
+    <Link
+      to={`/b/${board.slug}`}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
+      className="tm-tile mx-2 flex shrink-0 items-center gap-3 rounded-md border border-line bg-card px-4 text-sm font-semibold text-ink no-underline hover:border-line-strong hover:bg-subtle"
+    >
+      {src ? <img src={src} alt="" loading="lazy" decoding="async" className="size-6 shrink-0 rounded-sm object-contain" /> : null}
+      <span className="truncate">{board.name}</span>
+    </Link>
+  );
+}
+
+function MarqueeRow({ boards, reverse = false }: { boards: Board[] | null; reverse?: boolean }) {
+  // Two identical halves, so translating the track by -50% loops seamlessly. The second half
+  // is a visual copy only: hidden from assistive tech and the tab order.
+  const half = boards ? Math.max(1, Math.ceil(10 / boards.length)) : 0;
+  const loop = boards ? Array.from({ length: half }, () => boards).flat() : [];
   return (
     <div className="tm-marquee py-2">
       <div className={cx('tm-track', reverse && 'is-reverse')}>
-        {Array.from({ length: 20 }, (_, i) => (
-          <LogoTile key={i} />
-        ))}
+        {boards
+          ? [...loop, ...loop].map((b, i) => <BoardTile key={`${b.id}-${i}`} board={b} hidden={i >= boards.length} />)
+          : Array.from({ length: 20 }, (_, i) => <SkeletonTile key={i} />)}
       </div>
     </div>
   );
@@ -194,17 +226,19 @@ function MarqueeRow({ reverse = false }: { reverse?: boolean }) {
 
 function LogoWall() {
   const ref = usePauseOffscreen<HTMLDivElement>();
+  const { data } = useBoards();
+  const picked = pickLogoBoards(data);
+  const ready = picked.length >= LOGO_WALL_MIN;
+  const mid = Math.ceil(picked.length / 2);
+  const rows: [Board[] | null, Board[] | null] = ready ? [picked.slice(0, mid), picked.slice(mid)] : [null, null];
   return (
-    <Section label="Boards on Publisense" className="pt-7">
-      <Heading sub="Boards for AI coding agents, dev tools and the apps people live in.">Feedback for the tools builders use every day</Heading>
-      <div ref={ref} className="tm-reveal tm-fade-x" aria-hidden="true">
-        <MarqueeRow />
-        <MarqueeRow reverse />
+    <Section label="Boards already on Publisense" className="pt-7">
+      <Heading sub="Boards for AI coding agents, dev tools and the apps people live in.">Boards already on Publisense</Heading>
+      <div ref={ref} className="tm-reveal tm-fade-x" aria-hidden={ready ? undefined : true} aria-busy={ready ? undefined : true} data-testid="logo-wall">
+        <MarqueeRow boards={rows[0]} />
+        <MarqueeRow boards={rows[1]} reverse />
       </div>
-      <Placeholder className="tm-reveal mx-auto mt-6 max-w-hero-lede">
-        show real board logos from live boards, labelled &ldquo;Boards on Publisense&rdquo;, not &ldquo;Customers&rdquo;, until teams have
-        actually claimed them. (The grey tiles above stand in for them.)
-      </Placeholder>
+      <p className="tm-reveal m-0 mt-4 text-center text-xs text-ink-muted">Public boards on Publisense. Not an endorsement by these companies.</p>
     </Section>
   );
 }
@@ -627,26 +661,6 @@ function SizeTabs() {
   );
 }
 
-// ------------------------------------------------------------ 10. proof
-
-function Proof() {
-  return (
-    <Section label="Proof">
-      <Heading>Loved by teams that reply</Heading>
-      <div className="tm-reveal mx-auto flex max-w-content flex-col items-center gap-4">
-        <Placeholder>
-          2–3 quotes from cohort teams after they claim and ship something. Ideal format: one outcome per quote, with a real number only if they give
-          one.
-        </Placeholder>
-        <Placeholder>
-          interim option until there are quotes: a &ldquo;See it in action&rdquo; link to a real board where a post has gone all the way to Shipped
-          with a team reply (board not chosen yet).
-        </Placeholder>
-      </div>
-    </Section>
-  );
-}
-
 // ---------------------------------------------------------- 11. trust
 
 function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
@@ -710,7 +724,7 @@ type Tier = {
   cta: { label: string; kind: 'claim' | 'link' };
 };
 
-/* Pricing v2 draft (Dec 12 2026). Amounts are as agreed; anything undecided is a placeholder note. */
+/* Pricing v2 draft (Dec 12 2026). Amounts as agreed; may change before general availability. */
 const TIERS: Tier[] = [
   {
     name: 'Free',
@@ -742,7 +756,7 @@ const TIERS: Tier[] = [
       { text: 'Custom domain & embeddable widget' },
       { text: 'Write MCP' },
       { text: 'Private team notes' },
-      { text: 'AI credits included monthly', note: 'amount' },
+      { text: '2,000 AI credits / month' },
     ],
     cta: { label: 'Request early access', kind: 'link' },
   },
@@ -750,7 +764,7 @@ const TIERS: Tier[] = [
     name: 'Hub',
     blurb: 'For multi-product companies & growing engineering orgs.',
     price: {
-      annual: { amount: '$129', unit: '/mo per hub, billed yearly' },
+      annual: { amount: '$119', unit: '/mo per hub, billed yearly' },
       monthly: { amount: '$149', unit: '/mo per hub, billed monthly' },
     },
     lead: 'Cross-category demand benchmarks',
@@ -759,7 +773,7 @@ const TIERS: Tier[] = [
       { text: 'Up to 5 boards (+$25/mo per extra)' },
       { text: 'Multi-board Company Hub controls' },
       { text: 'CSV & API exports' },
-      { text: 'More AI credits', note: 'amount' },
+      { text: '10,000 AI credits / month' },
     ],
     cta: { label: 'Request early access', kind: 'link' },
   },
@@ -779,10 +793,10 @@ const TIERS: Tier[] = [
   },
 ];
 
-const PROGRAMS: Array<{ text: string; note: string; icon: IconName }> = [
-  { text: '14-day Hub trial, no card', note: 'confirm', icon: 'calendar' },
-  { text: 'Startup program: 50% off Team or Hub for 12 months', note: 'eligibility', icon: 'zap' },
-  { text: 'Founding-team discount for first cohort, locked 12 months', note: 'amount', icon: 'sparkles' },
+const PROGRAMS: Array<{ text: string; icon: IconName }> = [
+  { text: '14-day Hub trial, no card needed', icon: 'calendar' },
+  { text: 'Startups: 50% off Team or Hub for 12 months (under 2 years old, under $2M raised)', icon: 'zap' },
+  { text: 'Founding teams: 30% off for your first 12 months', icon: 'sparkles' },
 ];
 
 function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Billing) => void }) {
@@ -885,6 +899,7 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
           <TierCard key={t.name} tier={t} billing={billing} index={i} spot={spot} />
         ))}
       </ul>
+      <p className="tm-reveal m-0 mt-4 text-center text-sm text-ink-secondary">Extra AI credits $10 per 1,000.</p>
       <ul aria-label="Programs" className="m-0 mt-6 grid list-none grid-cols-3 gap-4 p-0 max-md:grid-cols-1">
         {PROGRAMS.map((p, i) => (
           <li key={p.text} className="tm-reveal flex flex-col gap-3 rounded-md border border-line bg-subtle p-4 text-sm text-ink" style={{ '--i': i } as CSSProperties}>
@@ -894,10 +909,10 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
               </span>
               {p.text}
             </span>
-            <Placeholder>{p.note}</Placeholder>
           </li>
         ))}
       </ul>
+      <p className="m-0 mt-5 text-center text-xs text-ink-muted">Prices may change before general availability.</p>
     </Section>
   );
 }
@@ -920,7 +935,7 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
   { q: 'Can we hide or reject posts?', a: <Placeholder>confirm exact moderation tools available to board teams before publishing.</Placeholder> },
   {
     q: 'How much does it cost?',
-    a: 'Claiming your board is free, forever. Team adds unlimited seats, GitHub and Linear sync and a custom domain, per board. Hub adds cross-category demand benchmarks and up to 5 boards under one company. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
+    a: 'Claiming your board is free, forever. Team is $39/mo per board billed yearly ($49 monthly) and adds unlimited seats, GitHub and Linear sync, a custom domain and 2,000 AI credits a month. Hub is $119/mo per hub billed yearly ($149 monthly) and adds cross-category demand benchmarks, up to 5 boards under one company and 10,000 AI credits a month. Extra AI credits are $10 per 1,000. Hub has a 14-day free trial, no card needed. Prices may change before general availability. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
   },
 ];
 
@@ -1008,7 +1023,6 @@ export default function TeamsPage() {
         <FeatureGrid spot={spot} />
         <Benefits />
         <SizeTabs />
-        <Proof />
         <Trust spot={spot} />
         <Pricing spot={spot} />
         <Faq />
