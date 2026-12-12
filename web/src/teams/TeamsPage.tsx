@@ -29,12 +29,13 @@ const BTN = {
   secondary: `${BTN_BASE} border-line-strong bg-card text-ink hover:bg-subtle`,
   ghost: `${BTN_BASE} border-transparent bg-transparent text-ink-secondary hover:bg-subtle hover:text-ink`,
 } as const;
-const SIZE = { sm: 'h-7 px-3 text-sm', md: 'h-8 px-4 text-base' } as const;
+const SIZE = { sm: 'h-7 px-3 text-sm', md: 'h-8 px-4 text-base', lg: 'h-9 px-6 text-md' } as const;
+type Size = keyof typeof SIZE;
 
 type Variant = keyof typeof BTN;
 
 /** "Claim your board": there is no claim route, so this opens the in-app claim flow (product picker). */
-function ClaimButton({ variant = 'primary', size = 'md', children = 'Claim your board' }: { variant?: Variant; size?: 'sm' | 'md'; children?: ReactNode }) {
+function ClaimButton({ variant = 'primary', size = 'md', children = 'Claim your board' }: { variant?: Variant; size?: Size; children?: ReactNode }) {
   const { openClaim } = useClaim();
   return (
     <button type="button" onClick={() => openClaim()} className={cx(BTN[variant], SIZE[size])}>
@@ -47,7 +48,7 @@ function ClaimButton({ variant = 'primary', size = 'md', children = 'Claim your 
 }
 
 /** "Find your product": the existing /search route. */
-function FindLink({ variant = 'secondary', size = 'md', children = 'Find your product' }: { variant?: Variant; size?: 'sm' | 'md'; children?: ReactNode }) {
+function FindLink({ variant = 'secondary', size = 'md', children = 'Find your product' }: { variant?: Variant; size?: Size; children?: ReactNode }) {
   return (
     <Link to="/search" className={cx(BTN[variant], SIZE[size])}>
       {children}
@@ -139,24 +140,22 @@ function AnnouncementBar() {
 function Hero() {
   return (
     <section aria-labelledby="teams-hero-title" className="tm-hero overflow-hidden">
-      <div className="tm-hero-dots" aria-hidden="true" />
-      <div className="tm-hero-glow" aria-hidden="true" />
-      <div className="mx-auto flex w-full max-w-landing flex-col items-center gap-9 px-7 pt-10 pb-10 text-center max-sm:px-4 max-sm:pt-9">
-        <div className="flex flex-col items-center gap-5">
-          <h1 id="teams-hero-title" className="tm-reveal m-0 max-w-hero text-hero font-bold text-ink">
-            Your users are already talking. Answer them in public.
+      <div className="tm-hero-grid mx-auto w-full max-w-landing px-7 max-sm:px-4">
+        <div className="flex flex-col items-start gap-5 text-left">
+          <h1 id="teams-hero-title" className="tm-reveal m-0 text-hero font-bold text-ink">
+            Your users are already talking. <span className="text-brand">Answer them in public.</span>
           </h1>
-          <p className="tm-reveal m-0 max-w-hero-lede text-hero-lede text-ink-secondary" style={{ '--i': 1 } as CSSProperties}>
+          <p className="tm-reveal tm-measure m-0 text-hero-lede text-ink-secondary" style={{ '--i': 1 } as CSSProperties}>
             Publisense gives every product a public feedback board where users post bugs and feature requests, upvote what matters, and watch
             your team take it from Under review to Shipped.
           </p>
-          <div className="tm-reveal flex flex-wrap items-center justify-center gap-3" style={{ '--i': 2 } as CSSProperties}>
-            <ClaimButton />
-            <FindLink />
+          <div className="tm-reveal flex flex-wrap items-center gap-3" style={{ '--i': 2 } as CSSProperties}>
+            <ClaimButton size="lg" />
+            <FindLink size="lg" />
           </div>
-          <div className="tm-reveal flex flex-col items-center gap-3" style={{ '--i': 3 } as CSSProperties}>
+          <div className="tm-reveal tm-measure flex w-full flex-col items-start gap-3" style={{ '--i': 3 } as CSSProperties}>
             <p className="m-0 text-sm text-ink-muted">Verify with your work email in about a minute. No install.</p>
-            <Placeholder className="max-w-hero-lede">confirm &ldquo;free&rdquo; once pricing is decided.</Placeholder>
+            <Placeholder className="w-full">confirm &ldquo;free&rdquo; once pricing is decided.</Placeholder>
           </div>
         </div>
         <div className="tm-reveal w-full" style={{ '--i': 4 } as CSSProperties}>
@@ -433,14 +432,99 @@ const BENEFITS: Array<{ title: string; body: string }> = [
   { title: 'Keep your community in one place.', body: 'Not scattered across X replies, Reddit threads, Discord and a forum nobody checks.' },
 ];
 
+function Arrow() {
+  return <Icon name="chevron-down" size={20} className="justify-self-center text-ink-muted" />;
+}
+
+function Notice({ icon, title, note, dim = false }: { icon: IconName; title: string; note: string; dim?: boolean }) {
+  return (
+    <div className={cx('flex items-center gap-3 rounded-md border border-line bg-card px-4 py-3 text-base text-ink', dim && 'opacity-70')}>
+      <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-brand text-on-brand">
+        <Icon name={icon} size={16} />
+      </span>
+      <span className="flex flex-col font-semibold">
+        {title}
+        <span className="text-sm font-normal text-ink-secondary">{note}</span>
+      </span>
+    </div>
+  );
+}
+
+function Chips({ items, on }: { items: string[]; on?: string }) {
+  return (
+    <div className="flex flex-wrap justify-center gap-2">
+      {items.map((c) => (
+        <span key={c} className={cx('rounded-pill border bg-card px-3 py-1 text-sm font-medium', c === on ? 'border-brand text-brand' : 'border-line text-ink-secondary')}>
+          {c}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const RANKS = ['92%', '68%', '45%', '22%'];
+
+/** One illustration per benefit, drawn from the same pieces as the hero card. */
+const BENEFIT_PANELS: Array<() => ReactNode> = [
+  () => (
+    <>
+      {RANKS.map((w, i) => (
+        <div key={w} className={cx('flex items-center gap-3 rounded-md border border-line bg-card px-3 py-2 text-base', i === 3 && 'opacity-60')}>
+          <b className="w-6 text-center font-bold text-ink">{i + 1}</b>
+          <span className="h-2 flex-1 overflow-hidden rounded-sm bg-brand-soft">
+            <i className="tm-bar block h-full rounded-sm bg-brand" style={{ '--w': w, '--i': i } as CSSProperties} />
+          </span>
+        </div>
+      ))}
+    </>
+  ),
+  () => (
+    <>
+      <Chips items={['Under review', 'Planned', 'In progress', 'Shipped']} on="Shipped" />
+      <Notice icon="messages" title="Team replied" note="Official reply, Verified team" />
+    </>
+  ),
+  () => (
+    <>
+      <span className="tm-ticket" />
+      <span className="tm-ticket" />
+      <span className="tm-ticket" />
+      <Arrow />
+      <div className="flex w-full items-center justify-between gap-3 justify-self-center rounded-md border border-brand bg-card px-4 py-2 text-base font-semibold text-ink">
+        One public post
+        <span className="rounded-pill bg-brand-soft px-2 text-xs font-semibold text-brand">Planned</span>
+      </div>
+    </>
+  ),
+  () => (
+    <>
+      <Notice icon="check" title="Shipped" note="To everyone who upvoted" />
+      <Notice icon="mail" title="By email" note="And in the app" dim />
+    </>
+  ),
+  () => (
+    <>
+      <Chips items={['X replies', 'Reddit threads', 'Discord', 'Forum']} />
+      <Arrow />
+      <Chips items={['One Publisense board']} on="One Publisense board" />
+    </>
+  ),
+];
+
 function Benefits() {
   return (
     <Section label="Benefits">
-      <div className="flex flex-col border-t border-line">
-        {BENEFITS.map((b) => (
-          <div key={b.title} className="tm-reveal grid grid-cols-2 gap-6 border-b border-line py-8 max-md:grid-cols-1 max-md:gap-3 max-md:py-6">
-            <h3 className="m-0 text-2xl font-bold text-ink">{b.title}</h3>
-            <p className="m-0 text-lg text-ink-secondary">{b.body}</p>
+      <div className="tm-bens">
+        {BENEFITS.map((b, i) => (
+          <div key={b.title} className="tm-reveal tm-ben">
+            <div className="flex flex-col gap-3">
+              <h3 className="m-0 text-2xl font-bold text-ink">{b.title}</h3>
+              <p className="tm-measure m-0 text-lg text-ink-secondary">{b.body}</p>
+            </div>
+            <div className={cx('tm-ben-panel', i === 2 && 'is-stack')} aria-hidden="true">
+              <span className="tm-sample text-xs font-medium text-ink-muted">sample</span>
+              {BENEFIT_PANELS[i]?.()}
+            </div>
           </div>
         ))}
       </div>
