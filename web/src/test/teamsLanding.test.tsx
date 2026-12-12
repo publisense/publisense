@@ -51,6 +51,30 @@ describe('/teams marketing page', () => {
     expect(screen.getByText(/no SDK and no widget/)).toBeTruthy();
   });
 
+  it('shows four pricing tiers with an annual/monthly toggle (annual by default)', async () => {
+    renderTeams();
+    await screen.findByRole('heading', { level: 1 });
+    const pricing = screen.getByRole('region', { name: 'Pricing' });
+    for (const name of ['Free', 'Team', 'Hub', 'Enterprise']) {
+      expect(within(pricing).getByRole('heading', { level: 3, name })).toBeTruthy();
+    }
+    const annual = within(pricing).getByRole('radio', { name: 'Annual' });
+    const monthly = within(pricing).getByRole('radio', { name: 'Monthly' });
+    expect(annual.getAttribute('aria-checked')).toBe('true');
+    expect(within(pricing).getByText('$39')).toBeTruthy();
+    expect(within(pricing).getByText('$129')).toBeTruthy();
+    fireEvent.click(monthly);
+    expect(monthly.getAttribute('aria-checked')).toBe('true');
+    expect(within(pricing).getByText('$49')).toBeTruthy();
+    expect(within(pricing).getByText('$149')).toBeTruthy();
+    expect(within(pricing).queryByText('$39')).toBeNull();
+    expect(within(pricing).getByText(/\+\$25\/mo per extra/)).toBeTruthy();
+    expect(within(pricing).getByRole('button', { name: /Claim your board free/ })).toBeTruthy();
+    for (const link of within(pricing).getAllByRole('link', { name: /Request early access|Talk to us/ })) {
+      expect(link.getAttribute('href')).toBe('#');
+    }
+  });
+
   it('uses the bare shell chrome', () => {
     expect(shellLayoutFor([{ chrome: 'bare' }])).toEqual({ nav: false, rail: false, width: 'wide', chrome: 'bare', fill: false });
   });

@@ -105,6 +105,9 @@ function TeamsNav() {
           <a href="#features" className="tm-link text-ink-secondary hover:text-ink">
             Features
           </a>
+          <a href="#pricing" className="tm-link text-ink-secondary hover:text-ink">
+            Pricing
+          </a>
           <a href="#faq" className="tm-link text-ink-secondary hover:text-ink">
             FAQ
           </a>
@@ -155,7 +158,6 @@ function Hero() {
           </div>
           <div className="tm-reveal tm-measure flex w-full flex-col items-start gap-3" style={{ '--i': 3 } as CSSProperties}>
             <p className="m-0 text-sm text-ink-muted">Verify with your work email in about a minute. No install.</p>
-            <Placeholder className="w-full">confirm &ldquo;free&rdquo; once pricing is decided.</Placeholder>
           </div>
         </div>
         <div className="tm-reveal w-full" style={{ '--i': 4 } as CSSProperties}>
@@ -615,7 +617,11 @@ function SizeTabs() {
             </div>
           ))}
         </div>
-        <Placeholder>add a &ldquo;Talk to us&rdquo; button for larger teams if/when a team or business plan exists.</Placeholder>
+        <div className="flex justify-center">
+          <a href="#pricing" className={cx(BTN.secondary, SIZE.md)}>
+            See plans for larger teams
+          </a>
+        </div>
       </div>
     </Section>
   );
@@ -686,6 +692,216 @@ function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   );
 }
 
+// ---------------------------------------------------------- 11b. pricing
+
+type Billing = 'annual' | 'monthly';
+
+/** A feature line; `note` is an undecided detail drawn as a dashed placeholder under it. */
+type Feature = { text: string; note?: string };
+
+type Tier = {
+  name: string;
+  blurb: string;
+  /** Price per billing period; Free and Enterprise do not change with the toggle. */
+  price: Record<Billing, { amount: string; unit?: string }>;
+  /** Hub's lead feature, emphasised above the list. */
+  lead?: string;
+  features: Feature[];
+  cta: { label: string; kind: 'claim' | 'link' };
+};
+
+/* Pricing v2 draft (Dec 12 2026). Amounts are as agreed; anything undecided is a placeholder note. */
+const TIERS: Tier[] = [
+  {
+    name: 'Free',
+    blurb: 'For indie makers & early teams claiming their board.',
+    price: { annual: { amount: '$0', unit: 'forever' }, monthly: { amount: '$0', unit: 'forever' } },
+    features: [
+      { text: 'Unlimited public posts, votes & end users' },
+      { text: 'Up to 3 verified team seats' },
+      { text: 'Domain claiming (email code or DNS TXT)' },
+      { text: 'Official team replies & status updates' },
+      { text: 'Public Roadmap & Changelog tabs' },
+      { text: 'Batched voter notifications & digest' },
+      { text: 'AI duplicate clustering' },
+    ],
+    cta: { label: 'Claim your board free', kind: 'claim' },
+  },
+  {
+    name: 'Team',
+    blurb: 'For product teams syncing feedback straight to engineering.',
+    price: {
+      annual: { amount: '$39', unit: '/mo per board, billed yearly' },
+      monthly: { amount: '$49', unit: '/mo per board, billed monthly' },
+    },
+    features: [
+      { text: 'Everything in Free' },
+      { text: 'Unlimited team seats' },
+      { text: 'Two-way GitHub Issues & Linear sync' },
+      { text: 'Slack & custom webhooks' },
+      { text: 'Custom domain & embeddable widget' },
+      { text: 'Write MCP' },
+      { text: 'Private team notes' },
+      { text: 'AI credits included monthly', note: 'amount' },
+    ],
+    cta: { label: 'Request early access', kind: 'link' },
+  },
+  {
+    name: 'Hub',
+    blurb: 'For multi-product companies & growing engineering orgs.',
+    price: {
+      annual: { amount: '$129', unit: '/mo per hub, billed yearly' },
+      monthly: { amount: '$149', unit: '/mo per hub, billed monthly' },
+    },
+    lead: 'Cross-category demand benchmarks',
+    features: [
+      { text: 'Everything in Team' },
+      { text: 'Up to 5 boards (+$25/mo per extra)' },
+      { text: 'Multi-board Company Hub controls' },
+      { text: 'CSV & API exports' },
+      { text: 'More AI credits', note: 'amount' },
+    ],
+    cta: { label: 'Request early access', kind: 'link' },
+  },
+  {
+    name: 'Enterprise',
+    blurb: 'For large orgs with many products or security needs.',
+    price: { annual: { amount: 'Talk to us' }, monthly: { amount: 'Talk to us' } },
+    features: [
+      { text: 'Everything in Hub' },
+      { text: 'SAML/OIDC SSO, SCIM & role-based permissions' },
+      { text: 'Audit logs' },
+      { text: 'Custom SLA' },
+      { text: 'Security & legal review' },
+      { text: 'Migration help & dedicated support' },
+    ],
+    cta: { label: 'Talk to us', kind: 'link' },
+  },
+];
+
+const PROGRAMS: Array<{ text: string; note: string; icon: IconName }> = [
+  { text: '14-day Hub trial, no card', note: 'confirm', icon: 'calendar' },
+  { text: 'Startup program: 50% off Team or Hub for 12 months', note: 'eligibility', icon: 'zap' },
+  { text: 'Founding-team discount for first cohort, locked 12 months', note: 'amount', icon: 'sparkles' },
+];
+
+function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Billing) => void }) {
+  const opts: Array<{ id: Billing; label: string }> = [
+    { id: 'annual', label: 'Annual' },
+    { id: 'monthly', label: 'Monthly' },
+  ];
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    const next = value === 'annual' ? 'monthly' : 'annual';
+    onChange(next);
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-billing="${next}"]`)?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-label="Billing period" onKeyDown={onKey} className="tm-billing inline-flex gap-1 rounded-pill border border-line bg-subtle p-1">
+      {opts.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          data-billing={o.id}
+          aria-checked={value === o.id}
+          tabIndex={value === o.id ? 0 : -1}
+          onClick={() => onChange(o.id)}
+          className={cx(
+            'h-7 rounded-pill border-0 px-4 text-sm font-semibold transition-colors duration-120',
+            value === o.id ? 'bg-card text-ink' : 'bg-transparent text-ink-muted hover:text-ink-secondary',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TierCard({ tier, billing, index, spot }: { tier: Tier; billing: Billing; index: number; spot: ReturnType<typeof useSpotlight> }) {
+  const price = tier.price[billing];
+  const titleId = useId();
+  return (
+    <li
+      aria-labelledby={titleId}
+      onPointerMove={spot}
+      className="tm-reveal tm-spot flex flex-col gap-5 rounded-lg border border-line bg-card p-6"
+      style={{ '--i': index } as CSSProperties}
+    >
+      <div className="flex flex-col gap-2">
+        <h3 id={titleId} className="m-0 text-lg font-semibold text-ink">
+          {tier.name}
+        </h3>
+        <p className="m-0 text-sm text-ink-secondary">{tier.blurb}</p>
+      </div>
+      <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-1" aria-live="polite">
+        <span className="text-2xl font-bold text-ink">{price.amount}</span>
+        {price.unit ? <span className="text-sm text-ink-muted">{price.unit}</span> : null}
+      </p>
+      {tier.cta.kind === 'claim' ? (
+        <ClaimButton>{tier.cta.label}</ClaimButton>
+      ) : (
+        <a href="#" className={cx(BTN.secondary, SIZE.md)}>
+          {tier.cta.label}
+        </a>
+      )}
+      {tier.lead ? (
+        <p className="m-0 flex items-start gap-3 rounded-md border border-brand bg-brand-soft px-3 py-2 text-base font-semibold text-ink">
+          <span className="mt-1 text-brand">
+            <Icon name="sparkles" size={16} />
+          </span>
+          {tier.lead}
+        </p>
+      ) : null}
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {tier.features.map((f) => (
+          <li key={f.text} className="flex flex-col gap-2 text-base text-ink-secondary">
+            <span className="flex items-start gap-3">
+              <span className="mt-1 shrink-0 text-brand">
+                <Icon name="check" size={16} />
+              </span>
+              {f.text}
+            </span>
+            {f.note ? <Placeholder>{f.note}</Placeholder> : null}
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
+  const [billing, setBilling] = useState<Billing>('annual');
+  return (
+    <Section id="pricing" label="Pricing">
+      <Heading sub="Claim your board free, forever. Team, Hub and Enterprise are in early access.">Pricing</Heading>
+      <div className="tm-reveal mb-7 flex justify-center">
+        <BillingToggle value={billing} onChange={setBilling} />
+      </div>
+      <ul className="tm-tiers m-0 grid list-none gap-4 p-0">
+        {TIERS.map((t, i) => (
+          <TierCard key={t.name} tier={t} billing={billing} index={i} spot={spot} />
+        ))}
+      </ul>
+      <ul aria-label="Programs" className="m-0 mt-6 grid list-none grid-cols-3 gap-4 p-0 max-md:grid-cols-1">
+        {PROGRAMS.map((p, i) => (
+          <li key={p.text} className="tm-reveal flex flex-col gap-3 rounded-md border border-line bg-subtle p-4 text-sm text-ink" style={{ '--i': i } as CSSProperties}>
+            <span className="flex items-start gap-3">
+              <span className="mt-1 shrink-0 text-brand">
+                <Icon name={p.icon} size={16} />
+              </span>
+              {p.text}
+            </span>
+            <Placeholder>{p.note}</Placeholder>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 // ------------------------------------------------------------ 12. FAQ
 
 const FAQS: Array<{ q: string; a: ReactNode }> = [
@@ -702,7 +918,10 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
     a: "No. There's no SDK and no widget. Share the board link, or add the feedback badge to your README.",
   },
   { q: 'Can we hide or reject posts?', a: <Placeholder>confirm exact moderation tools available to board teams before publishing.</Placeholder> },
-  { q: 'How much does it cost?', a: <Placeholder>pricing / business model not decided yet.</Placeholder> },
+  {
+    q: 'How much does it cost?',
+    a: 'Claiming your board is free, forever. Team adds unlimited seats, GitHub and Linear sync and a custom domain, per board. Hub adds cross-category demand benchmarks and up to 5 boards under one company. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
+  },
 ];
 
 function FaqItem({ q, a }: { q: string; a: ReactNode }) {
@@ -791,6 +1010,7 @@ export default function TeamsPage() {
         <SizeTabs />
         <Proof />
         <Trust spot={spot} />
+        <Pricing spot={spot} />
         <Faq />
         <FinalCta />
       </main>
