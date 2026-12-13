@@ -22,28 +22,6 @@
 }
 
 /* ------------------------------------------------------------- sticky nav */
-.tm-nav {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  isolation: isolate;
-}
-.tm-nav::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: color-mix(in srgb, var(--bg-page) 80%, transparent);
-  backdrop-filter: saturate(1.4) blur(var(--blur-md));
-  -webkit-backdrop-filter: saturate(1.4) blur(var(--blur-md));
-  border-bottom: 1px solid var(--border-subtle);
-  opacity: 0;
-  transition: opacity 200ms var(--ease-out);
-}
-.tm-nav.is-scrolled::before {
-  opacity: 1;
-}
-
 /* --------------------------------------------------------- hero layout */
 .tm-hero {
   position: relative;
@@ -437,6 +415,11 @@
 }
 .tm-panel-stack {
   display: grid;
+}
+/* Holds at the viewport's vertical centre, where the active step is picked. */
+.tm-panel-sticky {
+  position: sticky;
+  top: max(2.5rem, calc(50vh - var(--stack-h, 0px) / 2));
 }
 .tm-panel-stack > * {
   grid-area: 1 / 1;

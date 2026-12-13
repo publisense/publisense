@@ -7,7 +7,7 @@ import { useClaim } from '../claim/ClaimDialog';
 import { cx } from '../lib/cx';
 import { usePageTitle } from '../lib/usePageTitle';
 import { LandingFooter } from '../pages/LandingPage';
-import { BrandSymbol } from '../shell/BrandMark';
+import { HeaderFrame, headerNavLink } from '../shell/HeaderFrame';
 import { Icon, type IconName } from '../ui';
 import { HeroDemo } from './HeroDemo';
 import { EarlyAccessDialog } from './LeadForms';
@@ -108,32 +108,32 @@ function Heading({ children, sub, center = true, id }: { children: ReactNode; su
 
 function TeamsNav() {
   const scrolled = useScrolledPast(20);
+  const link = headerNavLink({ isActive: false });
   return (
-    <header className={cx('tm-nav', scrolled && 'is-scrolled')}>
-      <div className="mx-auto flex h-10 w-full max-w-landing items-center gap-5 px-7 max-sm:gap-2 max-sm:px-4">
-        <Link to="/" aria-label="Publisense home" className="flex shrink-0 items-center gap-2 text-md font-bold text-ink no-underline">
-          <BrandSymbol />
-          <span>Publisense</span>
-        </Link>
-        <nav aria-label="On this page" className="flex items-center gap-5 text-sm max-md:hidden">
-          <a href="#how" className="tm-link text-ink-secondary hover:text-ink">
+    <HeaderFrame
+      glass={scrolled}
+      nav={
+        <nav aria-label="On this page" className="ml-2 flex items-center gap-1 max-md:hidden">
+          <a href="#how" className={link}>
             How it works
           </a>
-          <a href="#pricing" className="tm-link text-ink-secondary hover:text-ink">
+          <a href="#pricing" className={link}>
             Pricing
           </a>
-          <a href="#faq" className="tm-link text-ink-secondary hover:text-ink">
+          <a href="#faq" className={link}>
             FAQ
           </a>
         </nav>
-        <span className="ml-auto flex shrink-0 items-center gap-2">
+      }
+      end={
+        <>
           <span className="max-sm:hidden">
             <FindLink variant="ghost" size="sm" />
           </span>
           <ClaimButton size="sm" />
-        </span>
-      </div>
-    </header>
+        </>
+      }
+    />
   );
 }
 
@@ -421,8 +421,8 @@ function HowItWorks() {
         <div className="max-md:hidden" aria-hidden="true">
           <div
             ref={stackRef}
-            className="tm-panel-stack sticky"
-            style={{ top: stackH ? `max(2.5rem, calc(50vh - ${stackH / 2}px))` : '2.5rem' }}
+            className="tm-panel-stack tm-panel-sticky"
+            style={{ '--stack-h': `${stackH}px` } as CSSProperties}
           >
             {STEPS.map((s, i) => (
               <div key={s.title} className={cx('tm-xfade', active === i && 'is-on')}>
