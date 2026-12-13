@@ -384,11 +384,11 @@ function HowItWorks() {
     <Section id="how" label="How it works">
       <Heading>Claim, triage, ship. That&rsquo;s it.</Heading>
       <div className="grid grid-cols-2 gap-9 max-md:grid-cols-1">
-        <div className="relative flex gap-5">
+        <div className="relative flex min-w-0 gap-5">
           <div className="relative w-1 shrink-0 rounded-pill bg-elevated max-md:hidden" aria-hidden="true">
             <div className="tm-progress-fill absolute inset-0 rounded-pill bg-brand" style={{ '--p': (active + 1) / STEPS.length } as CSSProperties} />
           </div>
-          <ol className="m-0 flex flex-1 list-none flex-col p-0 max-md:gap-8">
+          <ol className="m-0 flex min-w-0 flex-1 list-none flex-col p-0 max-md:gap-8">
             {STEPS.map((s, i) => (
               <li
                 key={s.title}
@@ -396,7 +396,7 @@ function HowItWorks() {
                   stepRefs.current[i] = el;
                 }}
                 aria-current={active === i ? 'step' : undefined}
-                className={cx('tm-step tm-steps-spacer flex flex-col justify-center gap-3', active === i && 'is-active')}
+                className={cx('tm-step tm-steps-spacer flex min-w-0 flex-col justify-center gap-3', active === i && 'is-active')}
               >
                 <span className="flex items-center gap-3">
                   <span
@@ -411,7 +411,7 @@ function HowItWorks() {
                 </span>
                 <p className="m-0 text-md text-ink-secondary">{s.body}</p>
                 {/* Stacked on mobile: each step carries its own panel. */}
-                <div className="hidden max-md:block" aria-hidden="true">
+                <div className="hidden min-w-0 max-md:block" aria-hidden="true">
                   {s.mock()}
                 </div>
               </li>
@@ -595,7 +595,7 @@ function SizeTabs() {
     <Section label="For teams of every size">
       <Heading>From your first user to your thousandth request</Heading>
       <div className="tm-reveal mx-auto flex max-w-content flex-col gap-6">
-        <div role="tablist" aria-label="Team size" onKeyDown={onKey} className="relative flex justify-center gap-5 border-b border-line max-sm:gap-3 max-sm:overflow-x-auto">
+        <div role="tablist" aria-label="Team size" onKeyDown={onKey} className="relative flex justify-center gap-5 border-b border-line scrollbar-none max-sm:justify-start max-sm:gap-4 max-sm:overflow-x-auto">
           {SIZES.map((s, i) => (
             <button
               key={s.tab}
