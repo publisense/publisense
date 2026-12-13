@@ -348,6 +348,21 @@ const STEPS: Array<{ title: string; body: string; mock: () => ReactNode }> = [
 function HowItWorks() {
   const [active, setActive] = useState(0);
   const stepRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const stackRef = useRef<HTMLDivElement | null>(null);
+  const [stackH, setStackH] = useState(0);
+
+  // The sticky panel holds at the vertical centre of the viewport, where the active
+  // step is picked (rootMargin below), so it needs its own height to offset by.
+  useEffect(() => {
+    const el = stackRef.current;
+    if (!el) return;
+    const measure = () => setStackH(el.offsetHeight);
+    measure();
+    if (typeof window.ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (typeof window.IntersectionObserver !== 'function') return;
@@ -404,7 +419,11 @@ function HowItWorks() {
           </ol>
         </div>
         <div className="max-md:hidden" aria-hidden="true">
-          <div className="tm-panel-stack sticky top-10">
+          <div
+            ref={stackRef}
+            className="tm-panel-stack sticky"
+            style={{ top: stackH ? `max(2.5rem, calc(50vh - ${stackH / 2}px))` : '2.5rem' }}
+          >
             {STEPS.map((s, i) => (
               <div key={s.title} className={cx('tm-xfade', active === i && 'is-on')}>
                 {s.mock()}
