@@ -119,9 +119,6 @@ function TeamsNav() {
           <a href="#how" className="tm-link text-ink-secondary hover:text-ink">
             How it works
           </a>
-          <a href="#features" className="tm-link text-ink-secondary hover:text-ink">
-            Features
-          </a>
           <a href="#pricing" className="tm-link text-ink-secondary hover:text-ink">
             Pricing
           </a>
@@ -147,7 +144,7 @@ function AnnouncementBar() {
     <div className="border-b border-line bg-subtle">
       <p className="m-0 mx-auto flex max-w-landing flex-wrap items-center justify-center gap-2 px-4 py-2 text-center text-sm text-ink-secondary">
         <span className="font-semibold text-ink">New:</span> Verified teams can now reply in their own team voice.
-        <a href="#features" className="tm-link tm-arrow-host font-semibold text-brand">
+        <a href="#how" className="tm-link tm-arrow-host font-semibold text-brand">
           See how <span className="tm-arrow" aria-hidden="true">→</span>
         </a>
       </p>
@@ -343,7 +340,7 @@ const STEPS: Array<{ title: string; body: string; mock: () => ReactNode }> = [
   },
   {
     title: 'Ship and tell everyone.',
-    body: 'Mark it Shipped and every upvoter is notified. Your roadmap and changelog update themselves.',
+    body: 'Mark it Shipped and reply in your team voice, with your board’s name and logo. Every upvoter is notified, and your roadmap and changelog update themselves.',
     mock: () => <ShipMock />,
   },
 ];
@@ -417,52 +414,7 @@ function HowItWorks() {
         </div>
       </div>
       <p className="tm-reveal m-0 mt-9 text-center text-lg font-semibold text-ink">No widget to install. No forum to moderate. Just answers.</p>
-    </Section>
-  );
-}
-
-// ---------------------------------------------------- 7. feature grid
-
-const FEATURES: Array<{ name: string; body: string; icon: IconName }> = [
-  { name: 'Verified team badge', body: "Prove it's really you. Claimed boards show Verified team to every visitor.", icon: 'shield' },
-  { name: 'Team voice', body: "Reply as your team, not as a person. Official replies carry your board's name and logo.", icon: 'messages' },
-  { name: 'Status timeline', body: 'Under review, Planned, In progress, Shipped, Closed. Every post shows where it stands.', icon: 'status-progress' },
-  { name: 'Triage dashboard', body: "What's waiting, what's new this week, total upvotes and what you've shipped, all in one view.", icon: 'gauge' },
-  { name: 'Upvotes', body: 'Let demand speak. The most wanted requests rise to the top on their own.', icon: 'arrow-up' },
-  { name: 'Duplicate merging', body: 'One request, one thread. Merge duplicates so votes land in one place.', icon: 'status-merged' },
-  {
-    name: 'Bug or feature request',
-    body: "Every post is typed and tagged by platform (iOS, Android, Web, macOS, Windows), so you know what you're looking at.",
-    icon: 'tag',
-  },
-  { name: 'Public roadmap & changelog', body: 'Built from your statuses. No separate doc to keep in sync.', icon: 'layers' },
-  { name: 'Upvoter notifications', body: 'Ship it and everyone who asked hears about it by email and in the app.', icon: 'bell' },
-  { name: 'Weekly digest', body: 'A Monday roundup of what your users posted and voted on.', icon: 'calendar' },
-  { name: 'Direct messages', body: 'Need more detail? Message the person who posted, privately.', icon: 'mail' },
-  { name: 'Team roles & invites', body: 'Invite teammates on your domain and manage roles from one place.', icon: 'user-plus' },
-  { name: 'Company hubs', body: 'Run several products? Group their boards under one company hub.', icon: 'building' },
-  { name: 'Feedback badge', body: 'Put a live "feedback · N open" badge in your README or docs.', icon: 'code' },
-];
-
-function FeatureGrid({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
-  return (
-    <Section id="features" label="Features">
-      <Heading sub="Built around how teams triage, not how a forum thinks you should.">Everything a team needs to listen in public</Heading>
-      <div className="tm-grid-frame">
-        <ul className="relative m-0 grid list-none grid-cols-3 gap-4 p-0 max-lg:grid-cols-2 max-sm:grid-cols-1">
-          {FEATURES.map((f, i) => (
-            <li key={f.name} onPointerMove={spot} className="tm-reveal tm-spot rounded-lg border border-line bg-card p-5" style={{ '--i': i % 3 } as CSSProperties}>
-              <span className="flex items-center gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-md border border-line text-brand">
-                  <Icon name={f.icon} size={16} />
-                </span>
-                <h3 className="m-0 text-md font-semibold text-ink">{f.name}</h3>
-              </span>
-              <p className="m-0 mt-3 text-base text-ink-secondary">{f.body}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <p className="tm-reveal m-0 mt-3 text-center text-base text-ink-secondary">Also included: private messages with the person who posted, and a Monday digest of what your users said.</p>
     </Section>
   );
 }
@@ -1047,7 +999,6 @@ export default function TeamsPage() {
         <BigIdea spot={spot} />
         <AlreadyExists />
         <HowItWorks />
-        <FeatureGrid spot={spot} />
         <Benefits />
         <SizeTabs />
         <Trust spot={spot} />
