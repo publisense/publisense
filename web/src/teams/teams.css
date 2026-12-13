@@ -359,8 +359,16 @@
   right: 14px;
 }
 @media (max-width: 819.98px) {
+  .tm-bens {
+    gap: 40px;
+  }
   .tm-ben {
     grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .tm-ben-panel {
+    min-height: 180px;
+    padding: 20px;
   }
   .tm-ben:nth-child(even) .tm-ben-panel {
     order: 0;

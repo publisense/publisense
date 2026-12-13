@@ -87,7 +87,7 @@ function Placeholder({ children, className }: { children: ReactNode; className?:
 
 function Section({ id, children, className, label }: { id?: string; children: ReactNode; className?: string; label?: string }) {
   return (
-    <section id={id} aria-label={label} className={cx('mx-auto w-full max-w-landing px-7 py-10 max-sm:px-4 max-sm:py-9', className)}>
+    <section id={id} aria-label={label} className={cx('mx-auto w-full max-w-landing px-7 py-10 max-sm:px-4 max-sm:py-7', className)}>
       {children}
     </section>
   );
@@ -95,7 +95,7 @@ function Section({ id, children, className, label }: { id?: string; children: Re
 
 function Heading({ children, sub, center = true, id }: { children: ReactNode; sub?: ReactNode; center?: boolean; id?: string }) {
   return (
-    <div className={cx('tm-reveal mb-8 flex flex-col gap-3', center && 'items-center text-center')}>
+    <div className={cx('tm-reveal mb-8 flex flex-col gap-3 max-sm:mb-6', center && 'items-center text-center')}>
       <h2 id={id} className="m-0 max-w-hero text-2xl font-bold text-ink">
         {children}
       </h2>
@@ -432,7 +432,7 @@ function HowItWorks() {
           </div>
         </div>
       </div>
-      <p className="tm-reveal m-0 mt-9 text-center text-lg font-semibold text-ink">No widget to install. No forum to moderate. Just answers.</p>
+      <p className="tm-reveal m-0 mt-9 text-center text-lg font-semibold text-ink max-sm:mt-7">No widget to install. No forum to moderate. Just answers.</p>
       <p className="tm-reveal m-0 mt-3 text-center text-base text-ink-secondary">Also included: private messages with the person who posted, and a Monday digest of what your users said.</p>
     </Section>
   );
@@ -985,7 +985,7 @@ function FinalCta() {
     <section ref={ref} data-theme="dark" aria-labelledby="teams-cta-title" className="tm-cta bg-page text-ink">
       <div className="tm-glow" aria-hidden="true" />
       <div className="tm-grain" aria-hidden="true" />
-      <div className="tm-reveal mx-auto flex w-full max-w-landing flex-col items-center gap-5 px-7 py-10 text-center max-sm:px-4">
+      <div className="tm-reveal mx-auto flex w-full max-w-landing flex-col items-center gap-5 px-7 py-10 text-center max-sm:px-4 max-sm:py-9">
         <div className="h-10" aria-hidden="true" />
         <h2 id="teams-cta-title" className="m-0 max-w-hero text-hero font-bold text-ink">
           Your users are waiting. Answer them.
