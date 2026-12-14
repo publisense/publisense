@@ -8,6 +8,8 @@ import { cx } from '../lib/cx';
 import { usePageTitle } from '../lib/usePageTitle';
 import { LandingFooter } from '../pages/LandingPage';
 import { HeaderFrame, headerNavLink } from '../shell/HeaderFrame';
+import { useAuthDialog } from '../shell/auth';
+import { useViewer } from '../lib/viewer';
 import { Icon, IconButton, type IconName } from '../ui';
 import { HeroDemo } from './HeroDemo';
 import { EarlyAccessDialog } from './LeadForms';
@@ -56,6 +58,34 @@ function FindLink({ variant = 'secondary', size = 'md', children = 'Find your pr
   return (
     <Link to="/search" className={cx(BTN[variant], SIZE[size])}>
       {children}
+    </Link>
+  );
+}
+
+/** Top-bar account action: Sign in for visitors, a way back into the app once signed in. */
+function SignInButton({ variant = 'ghost', size = 'md' }: { variant?: Variant; size?: Size }) {
+  const { viewer, ready } = useViewer();
+  const { openAuth } = useAuthDialog();
+  if (!ready) return null;
+  if (viewer) {
+    return (
+      <Link to="/" className={cx(BTN[variant], SIZE[size])}>
+        Open Publisense
+      </Link>
+    );
+  }
+  return (
+    <button type="button" onClick={() => openAuth('signin')} className={cx(BTN[variant], SIZE[size])}>
+      Sign in
+    </button>
+  );
+}
+
+/** Top-bar sales action: the Enterprise contact form. */
+function ContactSalesLink({ variant = 'primary', size = 'md' }: { variant?: Variant; size?: Size }) {
+  return (
+    <Link to="/contact" className={cx(BTN[variant], SIZE[size])}>
+      Contact sales
     </Link>
   );
 }
@@ -159,8 +189,8 @@ function TeamsNav() {
           end={
             <>
               <span className="flex items-center gap-2 max-md:hidden">
-                <FindLink variant="ghost" size="sm" />
-                <ClaimButton size="sm" />
+                <SignInButton size="sm" />
+                <ContactSalesLink size="sm" />
               </span>
               <span className="hidden max-md:inline-flex">
                 <IconButton
@@ -191,8 +221,8 @@ function TeamsNav() {
               </a>
             ))}
             <span className="tm-menu-ctas mt-2 grid gap-2 border-t border-line px-1 pt-4" onClick={() => setOpen(false)}>
-              <ClaimButton />
-              <FindLink />
+              <ContactSalesLink />
+              <SignInButton variant="secondary" />
             </span>
           </nav>
         ) : null}
