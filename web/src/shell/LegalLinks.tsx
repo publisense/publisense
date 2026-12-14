@@ -4,7 +4,7 @@ import { cx } from '../lib/cx';
 const linkClass = 'text-xs text-ink-muted no-underline hover:text-ink';
 
 /**
- * About · Terms · Privacy · ©. Lives at the foot of the right rail (above lg) and in
+ * For teams · About · Terms · Privacy · ©. Lives at the foot of the right rail (above lg) and in
  * the TabBar's "You" / "More" sheet at sm; signed-in viewers also reach them from the
  * UserMenu. `inline` puts the © on the same row, for the rail's foot.
  */
@@ -12,6 +12,9 @@ export function LegalLinks({ inline = false, className }: { inline?: boolean; cl
   return (
     <footer aria-label="Legal" className={cx('px-2', inline && 'flex flex-wrap items-baseline gap-x-3 gap-y-1', className)}>
       <nav aria-label="Legal links" className="flex flex-wrap gap-x-3 gap-y-1">
+        <Link to="/teams" className={linkClass}>
+          For teams
+        </Link>
         <Link to="/about" className={linkClass}>
           About
         </Link>

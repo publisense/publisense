@@ -64,6 +64,9 @@ export function TopBar({ showNavToggle = true, drawerOnly = false }: { showNavTo
             <NavLink to="/categories" className={headerNavLink}>
               Categories
             </NavLink>
+            <NavLink to="/teams" className={headerNavLink}>
+              For teams
+            </NavLink>
           </nav>
         ) : null
       }
