@@ -573,3 +573,38 @@
   width: 100%;
   justify-content: center;
 }
+
+/* ------------------------------------------------------------- /contact */
+.tm-contact {
+  isolation: isolate;
+  background: radial-gradient(70% 55% at 50% 0%, color-mix(in srgb, var(--brand) 8%, var(--bg-page)) 0%, var(--bg-page) 72%);
+}
+.tm-contact-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 65% 60% at 50% 30%, black 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 65% 60% at 50% 30%, black 20%, transparent 75%);
+  opacity: 0.7;
+}
+.tm-glow.tm-contact-glow-a {
+  width: 46%;
+  left: -8%;
+  top: -18%;
+  opacity: 0.55;
+}
+.tm-glow.tm-contact-glow-b {
+  width: 40%;
+  left: auto;
+  right: -10%;
+  top: 30%;
+  opacity: 0.4;
+  animation-duration: 24s;
+  animation-direction: alternate-reverse;
+}
