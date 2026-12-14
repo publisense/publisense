@@ -567,3 +567,9 @@
     transform: none;
   }
 }
+
+/* Mobile menu: its two calls to action fill the row. */
+.tm-menu-ctas > * {
+  width: 100%;
+  justify-content: center;
+}
