@@ -85,9 +85,6 @@ describe('/teams marketing page', () => {
     expect(within(pricing).getByText('$39')).toBeTruthy();
     expect(within(pricing).getByText('$119')).toBeTruthy();
     expect(within(pricing).queryByText('$129')).toBeNull();
-    expect(within(pricing).getByText('14-day Hub trial, no card needed')).toBeTruthy();
-    expect(within(pricing).getByText(/Startups: 50% off Team or Hub for 12 months \(under 2 years old, under \$2M raised\)/)).toBeTruthy();
-    expect(within(pricing).getByText('Founding teams: 30% off for your first 12 months')).toBeTruthy();
     expect(within(pricing).getByText('Prices may change before general availability.')).toBeTruthy();
     expect(within(pricing).queryByRole('note')).toBeNull();
     fireEvent.click(monthly);

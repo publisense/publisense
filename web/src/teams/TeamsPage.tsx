@@ -881,12 +881,6 @@ const TIERS: Tier[] = [
   },
 ];
 
-const PROGRAMS: Array<{ text: string; icon: IconName }> = [
-  { text: '14-day Hub trial, no card needed', icon: 'calendar' },
-  { text: 'Startups: 50% off Team or Hub for 12 months (under 2 years old, under $2M raised)', icon: 'zap' },
-  { text: 'Founding teams: 30% off for your first 12 months', icon: 'sparkles' },
-];
-
 function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Billing) => void }) {
   const opts: Array<{ id: Billing; label: string }> = [
     { id: 'annual', label: 'Annual' },
@@ -989,18 +983,6 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
           <TierCard key={t.name} tier={t} billing={billing} index={i} spot={spot} />
         ))}
       </ul>
-      <ul aria-label="Programs" className="m-0 mt-6 grid list-none grid-cols-3 gap-4 p-0 max-md:grid-cols-1">
-        {PROGRAMS.map((p, i) => (
-          <li key={p.text} className="tm-reveal flex flex-col gap-3 rounded-md border border-line bg-subtle p-4 text-sm text-ink" style={{ '--i': i } as CSSProperties}>
-            <span className="flex items-start gap-3">
-              <span className="mt-1 shrink-0 text-brand">
-                <Icon name={p.icon} size={16} />
-              </span>
-              {p.text}
-            </span>
-          </li>
-        ))}
-      </ul>
       <p className="m-0 mt-5 text-center text-xs text-ink-muted">Prices may change before general availability.</p>
     </Section>
   );
@@ -1024,7 +1006,7 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
   { q: 'Can we hide or reject posts?', a: 'Yes. Your team can hide posts and replies, merge duplicates (and undo a merge), close posts you won’t pursue, and block accounts from your board. Anyone can report abuse to us.' },
   {
     q: 'How much does it cost?',
-    a: 'Claiming your board is free, forever. Team is $39/mo per board billed yearly ($49 monthly) and adds unlimited seats, GitHub and Linear sync, and a custom domain. Hub is $119/mo per hub billed yearly ($149 monthly) and adds cross-category demand benchmarks, and up to 5 boards under one company. Hub has a 14-day free trial, no card needed. Prices may change before general availability. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
+    a: 'Claiming your board is free, forever. Team is $39/mo per board billed yearly ($49 monthly) and adds unlimited seats, GitHub and Linear sync, and a custom domain. Hub is $119/mo per hub billed yearly ($149 monthly) and adds cross-category demand benchmarks and up to 5 boards under one company. Prices may change before general availability. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
   },
 ];
 
