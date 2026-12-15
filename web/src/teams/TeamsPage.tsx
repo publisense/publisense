@@ -846,7 +846,6 @@ const TIERS: Tier[] = [
       { text: 'Custom domain & embeddable widget' },
       { text: 'Write MCP' },
       { text: 'Private team notes' },
-      { text: '2,000 AI credits / month' },
     ],
     cta: { label: 'Request early access', kind: 'early_access', plan: 'Team' },
   },
@@ -863,7 +862,6 @@ const TIERS: Tier[] = [
       { text: 'Up to 5 boards (+$25/mo per extra)' },
       { text: 'Multi-board Company Hub controls' },
       { text: 'CSV & API exports' },
-      { text: '10,000 AI credits / month' },
     ],
     cta: { label: 'Request early access', kind: 'early_access', plan: 'Hub' },
   },
@@ -991,7 +989,6 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
           <TierCard key={t.name} tier={t} billing={billing} index={i} spot={spot} />
         ))}
       </ul>
-      <p className="tm-reveal m-0 mt-4 text-center text-sm text-ink-secondary">Extra AI credits $10 per 1,000.</p>
       <ul aria-label="Programs" className="m-0 mt-6 grid list-none grid-cols-3 gap-4 p-0 max-md:grid-cols-1">
         {PROGRAMS.map((p, i) => (
           <li key={p.text} className="tm-reveal flex flex-col gap-3 rounded-md border border-line bg-subtle p-4 text-sm text-ink" style={{ '--i': i } as CSSProperties}>
@@ -1027,7 +1024,7 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
   { q: 'Can we hide or reject posts?', a: 'Yes. Your team can hide posts and replies, merge duplicates (and undo a merge), close posts you won’t pursue, and block accounts from your board. Anyone can report abuse to us.' },
   {
     q: 'How much does it cost?',
-    a: 'Claiming your board is free, forever. Team is $39/mo per board billed yearly ($49 monthly) and adds unlimited seats, GitHub and Linear sync, a custom domain and 2,000 AI credits a month. Hub is $119/mo per hub billed yearly ($149 monthly) and adds cross-category demand benchmarks, up to 5 boards under one company and 10,000 AI credits a month. Extra AI credits are $10 per 1,000. Hub has a 14-day free trial, no card needed. Prices may change before general availability. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
+    a: 'Claiming your board is free, forever. Team is $39/mo per board billed yearly ($49 monthly) and adds unlimited seats, GitHub and Linear sync, and a custom domain. Hub is $119/mo per hub billed yearly ($149 monthly) and adds cross-category demand benchmarks, and up to 5 boards under one company. Hub has a 14-day free trial, no card needed. Prices may change before general availability. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
   },
 ];
 
