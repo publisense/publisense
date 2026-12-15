@@ -81,7 +81,7 @@ function SignInButton({ variant = 'ghost', size = 'md' }: { variant?: Variant; s
   );
 }
 
-/** Top-bar sales action: the /contact sales form. */
+/** Top-bar sales action: the Enterprise contact form. */
 function ContactSalesLink({ variant = 'primary', size = 'md' }: { variant?: Variant; size?: Size }) {
   return (
     <Link to="/contact" className={cx(BTN[variant], SIZE[size])}>
@@ -257,7 +257,8 @@ function Hero() {
             Your users are already talking. <span className="text-brand">Answer them in public.</span>
           </h1>
           <p className="tm-reveal tm-measure m-0 text-hero-lede text-ink-secondary" style={{ '--i': 1 } as CSSProperties}>
-            A public feedback board for your product. Users post and upvote, you reply and ship.
+            Publisense gives every product a public feedback board where users post bugs and feature requests, upvote what matters, and watch
+            your team take it from Under review to Shipped.
           </p>
           <div className="tm-reveal flex flex-wrap items-center gap-3" style={{ '--i': 2 } as CSSProperties}>
             <ClaimButton size="lg" />
@@ -338,7 +339,7 @@ function LogoWall() {
   const rows: [Board[] | null, Board[] | null] = ready ? [picked.slice(0, mid), picked.slice(mid)] : [null, null];
   return (
     <Section label="Boards already on Publisense" className="pt-7">
-      <Heading>Boards already on Publisense</Heading>
+      <Heading sub="Boards for AI coding agents, dev tools and the apps people live in.">Boards already on Publisense</Heading>
       <div ref={ref} className="tm-reveal tm-fade-x" aria-hidden={ready ? undefined : true} aria-busy={ready ? undefined : true} data-testid="logo-wall">
         <MarqueeRow boards={rows[0]} />
         <MarqueeRow boards={rows[1]} reverse />
@@ -351,16 +352,18 @@ function LogoWall() {
 // ------------------------------------------------------- 4. big idea
 
 const BEATS: Array<{ title: string; body: string; icon: IconName }> = [
-  { title: 'Heard.', body: 'Every request gets a home. Duplicates merge.', icon: 'messages' },
-  { title: 'Ranked.', body: 'Upvotes show what matters most.', icon: 'arrow-up' },
-  { title: 'Answered.', body: 'Replies are public. Upvoters get notified.', icon: 'check-circle' },
+  { title: 'Heard.', body: 'Every bug and request gets a home, and duplicates get merged into one.', icon: 'messages' },
+  { title: 'Ranked.', body: 'Upvotes show you what people want most, in plain numbers.', icon: 'arrow-up' },
+  { title: 'Answered.', body: 'Status changes and team replies are public, and everyone who upvoted is notified.', icon: 'check-circle' },
 ];
 
 function BigIdea({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   return (
     <Section label="Closing the loop">
-      <Heading sub="Forms disappear. Forum threads get buried. Here, every request is public, ranked and answered.">
-        Don&rsquo;t just collect feedback. Close the loop.
+      <Heading
+        sub="Feedback forms go into a black hole. Forum threads get buried under 400 replies. Publisense turns every request into a public post with a status, a vote count and a team answer, so users can see they were heard and you can see what matters most."
+      >
+        It&rsquo;s not about collecting feedback. It&rsquo;s about closing the loop.
       </Heading>
       <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
         {BEATS.map((b, i) => (
@@ -381,9 +384,9 @@ function BigIdea({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
 
 function AlreadyExists() {
   const proof = [
-    'Every post links to its source.',
-    'Claim it and the Verified team badge appears.',
-    'What was posted before you arrive becomes your backlog.',
+    'Posts are attributed and linked to their source.',
+    'Claim the board and the Verified team badge appears for everyone.',
+    'Nothing posted before you arrived is lost. It becomes your backlog.',
   ];
   return (
     <Section label="Your board may already exist">
@@ -391,7 +394,8 @@ function AlreadyExists() {
         <div className="tm-reveal flex flex-col gap-4">
           <h2 className="m-0 text-2xl font-bold text-ink">The conversation started without you. Join it.</h2>
           <p className="m-0 text-md text-ink-secondary">
-            Anyone can add a product and start posting. Your board may already be full of real bugs, requests and upvotes.
+            Publisense boards are open. Users can add any product and start posting before its team arrives. That means your board might already be
+            full of real bugs, feature requests and upvotes, waiting for someone from your team to respond.
           </p>
           <div>
             <FindLink variant="primary">
@@ -420,17 +424,17 @@ function AlreadyExists() {
 const STEPS: Array<{ title: string; body: string; mock: () => ReactNode }> = [
   {
     title: 'Claim your board.',
-    body: 'Verify with a work email or a DNS record.',
+    body: "Verify with a work email on your product's domain, or a DNS record. Your board gets the Verified team badge.",
     mock: () => <ClaimMock />,
   },
   {
     title: 'Triage what’s waiting.',
-    body: 'Sort by votes, filter bugs from requests, set a status in one click.',
+    body: 'See open posts sorted by votes, filter bugs from feature requests, and set a status in one click.',
     mock: () => <TriageMock />,
   },
   {
     title: 'Ship and tell everyone.',
-    body: 'Mark it Shipped and reply as your team. Every upvoter hears about it, and your changelog updates itself.',
+    body: 'Mark it Shipped and reply in your team voice, with your board’s name and logo. Every upvoter is notified, and your roadmap and changelog update themselves.',
     mock: () => <ShipMock />,
   },
 ];
@@ -523,6 +527,7 @@ function HowItWorks() {
         </div>
       </div>
       <p className="tm-reveal m-0 mt-9 text-center text-lg font-semibold text-ink max-sm:mt-7">No widget to install. No forum to moderate. Just answers.</p>
+      <p className="tm-reveal m-0 mt-3 text-center text-base text-ink-secondary">Also included: private messages with the person who posted, and a Monday digest of what your users said.</p>
     </Section>
   );
 }
@@ -530,13 +535,35 @@ function HowItWorks() {
 // ------------------------------------------------- 8. benefit blocks
 
 const BENEFITS: Array<{ title: string; body: string }> = [
-  { title: 'Know what to build next.', body: 'Votes rank every request. No more guessing from the loudest thread.' },
-  { title: 'Answer once, not fifty times.', body: 'Point people to one public post and let its status speak.' },
-  { title: 'Keep your community in one place.', body: 'Not scattered across X, Reddit, Discord and a forum nobody checks.' },
+  { title: 'Know what to build next.', body: 'Votes and volume rank every request. Stop guessing from the loudest Slack thread.' },
+  {
+    title: 'Turn critics into believers.',
+    body: 'A public "Shipped" with a team reply does more for trust than any announcement. Users see that asking works.',
+  },
+  {
+    title: 'Stop answering the same question twice.',
+    body: 'One public post replaces fifty support tickets. Point people to the thread and let the status speak.',
+  },
+  { title: 'Ship and be seen shipping.', body: 'Every Shipped post is a mini launch, sent straight to the people who wanted it.' },
+  { title: 'Keep your community in one place.', body: 'Not scattered across X replies, Reddit threads, Discord and a forum nobody checks.' },
 ];
 
 function Arrow() {
   return <Icon name="chevron-down" size={20} className="justify-self-center text-ink-muted" />;
+}
+
+function Notice({ icon, title, note, dim = false }: { icon: IconName; title: string; note: string; dim?: boolean }) {
+  return (
+    <div className={cx('flex items-center gap-3 rounded-md border border-line bg-card px-4 py-3 text-base text-ink', dim && 'opacity-70')}>
+      <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-brand text-on-brand">
+        <Icon name={icon} size={16} />
+      </span>
+      <span className="flex flex-col font-semibold">
+        {title}
+        <span className="text-sm font-normal text-ink-secondary">{note}</span>
+      </span>
+    </div>
+  );
 }
 
 function Chips({ items, on }: { items: string[]; on?: string }) {
@@ -569,6 +596,12 @@ const BENEFIT_PANELS: Array<() => ReactNode> = [
   ),
   () => (
     <>
+      <Chips items={['Under review', 'Planned', 'In progress', 'Shipped']} on="Shipped" />
+      <Notice icon="messages" title="Team replied" note="Official reply, Verified team" />
+    </>
+  ),
+  () => (
+    <>
       <span className="tm-ticket" />
       <span className="tm-ticket" />
       <span className="tm-ticket" />
@@ -577,6 +610,12 @@ const BENEFIT_PANELS: Array<() => ReactNode> = [
         One public post
         <span className="rounded-pill bg-brand-soft px-2 text-xs font-semibold text-brand">Planned</span>
       </div>
+    </>
+  ),
+  () => (
+    <>
+      <Notice icon="check" title="Shipped" note="To everyone who upvoted" />
+      <Notice icon="mail" title="By email" note="And in the app" dim />
     </>
   ),
   () => (
@@ -598,7 +637,7 @@ function Benefits() {
               <h3 className="m-0 text-2xl font-bold text-ink">{b.title}</h3>
               <p className="tm-measure m-0 text-lg text-ink-secondary">{b.body}</p>
             </div>
-            <div className={cx('tm-ben-panel', i === 1 && 'is-stack')} aria-hidden="true">
+            <div className={cx('tm-ben-panel', i === 2 && 'is-stack')} aria-hidden="true">
               <span className="tm-sample text-xs font-medium text-ink-muted">sample</span>
               {BENEFIT_PANELS[i]?.()}
             </div>
@@ -612,9 +651,9 @@ function Benefits() {
 // ------------------------------------------- 9. teams of every size (tabs)
 
 const SIZES: Array<{ tab: string; body: string; mock: () => ReactNode }> = [
-  { tab: 'Solo makers', body: 'Claim in a minute and reply from your phone.', mock: () => <SoloMock /> },
-  { tab: 'Startups', body: 'Triage together and make the roadmap your public promise.', mock: () => <StartupMock /> },
-  { tab: 'Companies with many products', body: 'Group boards under one hub, with roles per board.', mock: () => <CompanyMock /> },
+  { tab: 'Solo makers', body: 'Claim in a minute and reply from your phone. Publisense works as an installable web app.', mock: () => <SoloMock /> },
+  { tab: 'Startups', body: 'Share the board with your team, triage weekly, and use the roadmap as your public promise.', mock: () => <StartupMock /> },
+  { tab: 'Companies with many products', body: 'Group boards under a company hub, with teams and roles per board.', mock: () => <CompanyMock /> },
 ];
 
 function SizeTabs() {
@@ -708,24 +747,24 @@ function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   const items: Array<{ title: string; body: ReactNode; icon: IconName }> = [
     {
       title: 'Verified means verified.',
-      body: 'Only your work email domain or your DNS can claim your board.',
+      body: 'Only people with a work email on your domain, or control of your DNS, can claim your board.',
       icon: 'shield',
     },
     {
       title: 'Your team, your rules.',
-      body: 'Only current team members can post official replies.',
+      body: 'Official replies stay editable only by current team members. Team access ends when someone leaves.',
       icon: 'users',
     },
     {
       title: 'Users stay in control.',
       body: (
         <>
-          One-click unsubscribe. Export or delete your account anytime from Settings.
+          Every email has a one-click unsubscribe. Export your data or delete your account anytime from Settings.
         </>
       ),
       icon: 'user',
     },
-    { title: 'Reasonable email.', body: 'Notifications are batched and capped.', icon: 'mail' },
+    { title: 'Reasonable email.', body: 'Notifications are batched and capped, so nobody gets spammed.', icon: 'mail' },
   ];
   return (
     <Section label="Trust and privacy">
@@ -840,7 +879,7 @@ const TIERS: Tier[] = [
       { text: 'Security & legal review' },
       { text: 'Migration help & dedicated support' },
     ],
-    cta: { label: 'Contact sales', kind: 'contact' },
+    cta: { label: 'Talk to us', kind: 'contact' },
   },
 ];
 
@@ -975,20 +1014,20 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
 const FAQS: Array<{ q: string; a: ReactNode }> = [
   {
     q: 'Someone already created a board for our product. Is that allowed?',
-    a: 'Yes. Boards are open to everyone. Claim it to get the Verified team badge, team replies and the dashboard.',
+    a: 'Yes. Boards are open so users can give feedback anywhere. Claim it and you get the Verified team badge, team voice and the dashboard.',
   },
   {
     q: "What if we don't work on the product's domain?",
-    a: 'Verify with a DNS record instead. If someone else claimed your board, report it or ask to join their team.',
+    a: 'You can verify with a DNS record instead. If someone else claimed your board by mistake, you can report the wrong owner or ask to join their team.',
   },
   {
     q: 'Do we have to install anything?',
     a: "No. There's no SDK and no widget. Share the board link, or add the feedback badge to your README.",
   },
-  { q: 'Can we hide or reject posts?', a: 'Yes. Hide posts, merge duplicates, close what you won’t pursue, and block accounts from your board.' },
+  { q: 'Can we hide or reject posts?', a: 'Yes. Your team can hide posts and replies, merge duplicates (and undo a merge), close posts you won’t pursue, and block accounts from your board. Anyone can report abuse to us.' },
   {
     q: 'How much does it cost?',
-    a: 'Claiming your board is free, forever. Team starts at $39/mo per board and Hub at $119/mo per hub, billed yearly. Paid plans are in early access.',
+    a: 'Claiming your board is free, forever. Team is $39/mo per board billed yearly ($49 monthly) and adds unlimited seats, GitHub and Linear sync, a custom domain and 2,000 AI credits a month. Hub is $119/mo per hub billed yearly ($149 monthly) and adds cross-category demand benchmarks, up to 5 boards under one company and 10,000 AI credits a month. Extra AI credits are $10 per 1,000. Hub has a 14-day free trial, no card needed. Prices may change before general availability. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
   },
 ];
 
