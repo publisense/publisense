@@ -67,7 +67,7 @@ describe('early access dialog', () => {
 describe('/contact', () => {
   it('renders in the bare frame and validates required fields', async () => {
     renderAt('/contact');
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Talk to us');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Talk to sales');
     expect(screen.queryByRole('complementary', { name: 'Sidebar' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
     expect(await screen.findByText('Enter your name.')).toBeTruthy();

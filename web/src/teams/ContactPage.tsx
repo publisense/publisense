@@ -7,18 +7,18 @@ import { ContactForm } from './LeadForms';
 import './teams.css';
 
 const TOPICS: Array<{ icon: IconName; label: string }> = [
+  { icon: 'tag', label: 'Plans & pricing' },
   { icon: 'layers', label: 'Many products' },
-  { icon: 'lock', label: 'SSO' },
-  { icon: 'shield', label: 'Audit logs' },
-  { icon: 'check-circle', label: 'Security review' },
+  { icon: 'lock', label: 'SSO & audit logs' },
+  { icon: 'shield', label: 'Security review' },
 ];
 
 /*
- * /contact: the Enterprise "Talk to us" form. Lazy-loaded like /teams and drawn
+ * /contact: the sales form (plans, pricing, Enterprise). Lazy-loaded like /teams and drawn
  * in the same bare marketing frame (its own header and the landing footer).
  */
 export default function ContactPage() {
-  usePageTitle('Talk to us');
+  usePageTitle('Talk to sales');
   return (
     <div className="flex min-h-dvh flex-col bg-page text-ink">
       <header className="border-b border-line">
@@ -44,14 +44,14 @@ export default function ContactPage() {
         >
           <div className="flex flex-col items-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-pill border border-line bg-card px-3 py-1 text-sm font-medium text-ink-secondary">
-              <Icon name="building" size={14} strokeWidth={2} />
-              Enterprise
+              <Icon name="messages" size={14} strokeWidth={2} />
+              Sales
             </span>
             <h1 id="page-title" className="m-0 text-hero font-bold text-ink">
-              Talk to us
+              Talk to sales
             </h1>
             <p className="m-0 max-w-hero-lede text-lg text-ink-secondary">
-              Many products, SSO, audit logs or a security review? Tell us what you need and we’ll get back to you.
+              Questions about plans and pricing, running several products, or what Enterprise includes? Tell us what you need and we’ll get back to you.
             </p>
           </div>
           <ul className="m-0 flex list-none flex-wrap justify-center gap-2 p-0">

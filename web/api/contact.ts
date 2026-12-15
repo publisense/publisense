@@ -113,7 +113,7 @@ export function leadEmail(lead: Lead): { subject: string; text: string; html: st
           ['Message', lead.message],
         ];
   const subject =
-    lead.kind === 'early_access' ? `Early access request: ${lead.plan} (${lead.email})` : `Enterprise enquiry: ${lead.company} (${lead.email})`;
+    lead.kind === 'early_access' ? `Early access request: ${lead.plan} (${lead.email})` : `Sales enquiry: ${lead.company} (${lead.email})`;
   const plain = rows.map(([k, v]) => `${k}: ${v}`).join('\n');
   const html = `<table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">${rows
     .map(([k, v]) => `<tr><td style="vertical-align:top;font-weight:600">${escapeHtml(k)}</td><td style="white-space:pre-wrap">${escapeHtml(v)}</td></tr>`)

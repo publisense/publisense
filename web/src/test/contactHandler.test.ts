@@ -58,7 +58,7 @@ describe('leadEmail', () => {
   it('escapes HTML in submitted values', () => {
     const m = leadEmail({ kind: 'enterprise', name: '<b>x</b>', email: 'a@b.co', company: 'Acme', products: '1', message: 'hi' });
     expect(m.html).toContain('&lt;b&gt;x&lt;/b&gt;');
-    expect(m.subject).toBe('Enterprise enquiry: Acme (a@b.co)');
+    expect(m.subject).toBe('Sales enquiry: Acme (a@b.co)');
   });
 });
 
