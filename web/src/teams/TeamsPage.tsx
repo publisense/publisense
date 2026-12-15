@@ -651,7 +651,7 @@ function Benefits() {
 const SIZES: Array<{ tab: string; body: string; mock: () => ReactNode }> = [
   { tab: 'Solo makers', body: 'Claim in a minute and reply from your phone. Publisense works as an installable web app.', mock: () => <SoloMock /> },
   { tab: 'Startups', body: 'Share the board with your team, triage weekly, and use the roadmap as your public promise.', mock: () => <StartupMock /> },
-  { tab: 'Companies with many products', body: 'Group boards under a company hub, with teams and roles per board.', mock: () => <CompanyMock /> },
+  { tab: 'Multi-product', body: 'Group boards under a company hub, with teams and roles per board.', mock: () => <CompanyMock /> },
 ];
 
 function SizeTabs() {
@@ -842,7 +842,7 @@ const TIERS: Tier[] = [
       { text: 'Two-way GitHub Issues & Linear sync' },
       { text: 'Slack & custom webhooks' },
       { text: 'Custom domain & embeddable widget' },
-      { text: 'Write MCP' },
+      { text: 'MCP access for AI agents (read & write)' },
       { text: 'Private team notes' },
     ],
     cta: { label: 'Request early access', kind: 'early_access', plan: 'Team' },
@@ -875,7 +875,7 @@ const TIERS: Tier[] = [
       { text: 'Security & legal review' },
       { text: 'Migration help & dedicated support' },
     ],
-    cta: { label: 'Talk to us', kind: 'contact' },
+    cta: { label: 'Contact sales', kind: 'contact' },
   },
 ];
 
@@ -972,7 +972,7 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   const [billing, setBilling] = useState<Billing>('annual');
   return (
     <Section id="pricing" label="Pricing">
-      <Heading sub="Claim your board free, forever. Team, Hub and Enterprise are in early access.">Pricing</Heading>
+      <Heading sub="Claim your board free, forever. Paid plans are in early access.">Pricing</Heading>
       <div className="tm-reveal mb-7 flex justify-center">
         <BillingToggle value={billing} onChange={setBilling} />
       </div>
@@ -1004,7 +1004,15 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
   { q: 'Can we hide or reject posts?', a: 'Yes. Your team can hide posts and replies, merge duplicates (and undo a merge), close posts you won’t pursue, and block accounts from your board. Anyone can report abuse to us.' },
   {
     q: 'How much does it cost?',
-    a: 'Claiming your board is free, forever. Team is $39/mo per board billed yearly ($49 monthly) and adds unlimited seats, GitHub and Linear sync, and a custom domain. Hub is $119/mo per hub billed yearly ($149 monthly) and adds cross-category demand benchmarks and up to 5 boards under one company. Prices may change before general availability. Enterprise adds SSO, audit logs and a custom SLA. Team, Hub and Enterprise are in early access.',
+    a: (
+      <>
+        Claiming your board is free, forever. Paid plans add integrations, more boards and enterprise controls. See{' '}
+        <a href="#pricing" className="tm-link font-semibold text-ink">
+          Pricing
+        </a>{' '}
+        for what&rsquo;s in each.
+      </>
+    ),
   },
 ];
 
