@@ -21,7 +21,6 @@
   transform: none;
 }
 
-/* ------------------------------------------------------------- sticky nav */
 /* --------------------------------------------------------- hero layout */
 .tm-hero {
   position: relative;
@@ -44,7 +43,7 @@
   max-width: 560px;
 }
 
-/* ------------------------------------------------- buttons and links (11) */
+/* ------------------------------------------------- buttons and links */
 .tm-btn {
   transition:
     transform 120ms var(--ease-out),
@@ -85,13 +84,6 @@
 .tm-link:focus-visible::after {
   transform: scaleX(1);
   transform-origin: left;
-}
-
-/* ---------------------------------------------------- placeholder notes */
-.tm-placeholder {
-  border: 1px dashed var(--warning);
-  background: color-mix(in srgb, var(--warning) 6%, transparent);
-  color: var(--ink-secondary);
 }
 
 /* ----------------------------------------------------------- hero demo */
@@ -199,9 +191,6 @@
   opacity: 1;
   transform: none;
 }
-.tm-swap {
-  animation: tm-swap-in 260ms var(--ease-out);
-}
 @keyframes tm-swap-in {
   from {
     opacity: 0;
@@ -269,24 +258,7 @@
   height: 52px;
 }
 
-/* --------------------------------------------- feature grid frame fade (5) */
-.tm-grid-frame {
-  position: relative;
-}
-.tm-grid-frame::before {
-  content: '';
-  position: absolute;
-  inset: -32px -48px;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
-  background-size: 48px 48px;
-  -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, black 30%, transparent 80%);
-  mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, black 30%, transparent 80%);
-  opacity: 0.6;
-}
-/* ------------------------------------------- spotlight cards (7), fine pointer */
+/* ------------------------------------------- spotlight cards, fine pointer */
 .tm-spot {
   position: relative;
   isolation: isolate;
@@ -325,7 +297,7 @@
   }
 }
 
-/* ------------------------------------------------- benefit rows (8b) */
+/* ------------------------------------------------- benefit rows */
 .tm-bens {
   display: grid;
   gap: clamp(48px, 7vw, 88px);
@@ -394,7 +366,7 @@
   width: 64%;
 }
 
-/* ----------------------------------------------------- how it works (8) */
+/* ----------------------------------------------------- how it works */
 .tm-step {
   opacity: 0.45;
   transition: opacity 240ms var(--ease-out);
@@ -452,7 +424,7 @@
   }
 }
 
-/* ------------------------------------------------------------ tabs (9) */
+/* ------------------------------------------------------------ tabs */
 .tm-underline {
   position: absolute;
   left: 0;
@@ -465,7 +437,7 @@
   transition: transform 300ms var(--ease-out);
 }
 
-/* --------------------------------------------------------- FAQ (11) */
+/* --------------------------------------------------------- FAQ */
 .tm-chevron {
   transition: transform 200ms var(--ease-out);
 }
@@ -476,7 +448,7 @@
   animation: tm-swap-in 260ms var(--ease-out);
 }
 
-/* ---------------------------------------------- dark CTA band (10) */
+/* ---------------------------------------------- dark CTA band */
 .tm-cta {
   position: relative;
   isolation: isolate;
@@ -551,7 +523,6 @@
   .tm-glow,
   .tm-caret,
   .tm-bounce,
-  .tm-swap,
   .tm-faq-body {
     animation: none;
   }

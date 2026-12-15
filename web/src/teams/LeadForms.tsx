@@ -3,7 +3,7 @@ import { LEAD_COPY, PRODUCT_COUNTS, submitLead, SUPPORT_EMAIL, type LeadInput, t
 import { Button, Dialog, Field, Icon, Input, Select, Textarea } from '../ui';
 
 /*
- * The /teams "Request early access" dialog and the /contact enterprise form.
+ * The /teams "Request early access" dialog and the /contact sales form.
  * Both send through submitLead (POST /api/contact), which emails support.
  */
 
@@ -119,10 +119,10 @@ function EarlyAccessForm({ plan, onDone }: { plan: LeadPlan; onDone: () => void 
   );
 }
 
-// ---------------------------------------------------------- enterprise
+// --------------------------------------------------------------- sales
 
-type EnterpriseFields = Extract<LeadInput, { kind: 'enterprise' }>;
-const EMPTY: Omit<EnterpriseFields, 'kind'> = { name: '', email: '', company: '', products: '', message: '' };
+type SalesFields = Extract<LeadInput, { kind: 'sales' }>;
+const EMPTY: Omit<SalesFields, 'kind'> = { name: '', email: '', company: '', products: '', message: '' };
 
 export function ContactForm() {
   const { honeypot, guard } = useGuard();
@@ -155,7 +155,7 @@ export function ContactForm() {
     setFormError('');
     const r = await submitLead(
       {
-        kind: 'enterprise',
+        kind: 'sales',
         name: values.name.trim(),
         email: values.email.trim(),
         company: values.company.trim(),

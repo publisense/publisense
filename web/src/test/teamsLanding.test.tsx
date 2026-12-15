@@ -43,16 +43,13 @@ describe('/teams marketing page', () => {
     expect(screen.queryByRole('complementary', { name: 'Sidebar' })).toBeNull();
   });
 
-  it('links "Find your product" to search and keeps only the remaining undecided copy as placeholders', async () => {
+  it('links "Find your product" to search and has no testimonials section', async () => {
     renderTeams();
     await screen.findByRole('heading', { level: 1 });
     for (const link of screen.getAllByRole('link', { name: 'Find your product' })) {
       expect(link.getAttribute('href')).toBe('/search');
     }
     expect(screen.getAllByRole('button', { name: /Claim your board/ }).length).toBeGreaterThan(0);
-    const notes = screen.queryAllByRole('note');
-    // Decided copy no longer shows as placeholders; no testimonials section.
-    expect(notes.some((n) => /quotes|grey tiles|eligibility/.test(n.textContent ?? ''))).toBe(false);
     expect(screen.queryByRole('region', { name: 'Proof' })).toBeNull();
   });
 
@@ -86,7 +83,6 @@ describe('/teams marketing page', () => {
     expect(within(pricing).getByText('$119')).toBeTruthy();
     expect(within(pricing).queryByText('$129')).toBeNull();
     expect(within(pricing).getByText('Prices may change before general availability.')).toBeTruthy();
-    expect(within(pricing).queryByRole('note')).toBeNull();
     fireEvent.click(monthly);
     expect(monthly.getAttribute('aria-checked')).toBe('true');
     expect(within(pricing).getByText('$49')).toBeTruthy();
@@ -104,7 +100,6 @@ describe('/teams marketing page', () => {
     expect(within(trust).getByRole('link', { name: 'Privacy Policy' }).getAttribute('href')).toBe('/privacy');
     expect(within(trust).getByRole('link', { name: 'Terms of Service' }).getAttribute('href')).toBe('/terms');
     expect(within(trust).getByText(/delete your account anytime from Settings/)).toBeTruthy();
-    expect(within(trust).queryByRole('note')).toBeNull();
   });
 
   it('logo wall shows live boards with logos, linking to their boards', async () => {
@@ -119,7 +114,6 @@ describe('/teams marketing page', () => {
     expect(link?.getAttribute('href')).toBe('/b/board-8');
     expect(within(wall).queryByText('No Logo')).toBeNull();
     expect(within(wall).queryByText('Pending Board')).toBeNull();
-    expect(within(wall).queryByRole('note')).toBeNull();
   });
 
   it('logo wall keeps skeleton tiles when fewer than 6 boards have logos', async () => {

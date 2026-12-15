@@ -7,7 +7,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
  * decide *when*. Every one of them is a no-op under prefers-reduced-motion.
  */
 
-export const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 export function useReducedMotion(): boolean {
   return useMediaQuery(REDUCED_MOTION);

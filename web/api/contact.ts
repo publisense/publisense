@@ -1,6 +1,6 @@
 /**
  * /api/contact: the /teams "Request early access" dialog and the /contact
- * enterprise form POST here. The submission is validated, screened for basic
+ * sales form POST here. The submission is validated, screened for basic
  * spam (a hidden honeypot field, a minimum fill time, a per-IP rate limit) and
  * emailed to support@publisense.app through Resend, with reply-to set to the
  * submitter. Nothing is stored: no table, no log row.
@@ -36,7 +36,7 @@ const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"
 
 export type Lead =
   | { kind: 'early_access'; email: string; product: string; plan: (typeof PLANS)[number] }
-  | { kind: 'enterprise'; name: string; email: string; company: string; products: (typeof PRODUCT_COUNTS)[number]; message: string };
+  | { kind: 'sales'; name: string; email: string; company: string; products: (typeof PRODUCT_COUNTS)[number]; message: string };
 
 export type Validation = { ok: true; lead: Lead } | { ok: false; spam: true } | { ok: false; spam?: false; errors: Record<string, string> };
 
@@ -76,7 +76,7 @@ export function validateLead(raw: unknown, now = Date.now()): Validation {
     if (Object.keys(errors).length || !plan) return { ok: false, errors };
     return { ok: true, lead: { kind: 'early_access', email, product, plan } };
   }
-  if (b.kind === 'enterprise') {
+  if (b.kind === 'sales') {
     const name = str(b.name);
     const company = str(b.company);
     const message = text(b.message);
@@ -89,7 +89,7 @@ export function validateLead(raw: unknown, now = Date.now()): Validation {
     if (!message) errors.message = 'Tell us a little about what you need.';
     else if (message.length > 5000) errors.message = 'Keep this under 5,000 characters.';
     if (Object.keys(errors).length || !products) return { ok: false, errors };
-    return { ok: true, lead: { kind: 'enterprise', name, email, company, products, message } };
+    return { ok: true, lead: { kind: 'sales', name, email, company, products, message } };
   }
   return { ok: false, errors: { form: 'Invalid request.' } };
 }

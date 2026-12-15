@@ -18,12 +18,8 @@ import { usePauseOffscreen, useReducedMotion, useReveal, useScrolledPast, useSpo
 import './teams.css';
 
 /*
- * /teams: marketing landing page for product teams (copy: landing copy draft v1,
- * sections 1-13, first headline option wherever there were several).
- *
- * Lazy-loaded from App.tsx, so this file, its mocks and teams.css ship in their
- * own chunk. Everything marked <Placeholder> is undecided in the copy and is
- * shown on purpose so it cannot ship unnoticed.
+ * /teams: marketing landing page for product teams. Lazy-loaded from App.tsx,
+ * so this file, its mocks and teams.css ship in their own chunk.
  */
 
 // ------------------------------------------------------------------ CTAs
@@ -105,16 +101,6 @@ function EarlyAccessButton({ plan, children }: { plan: LeadPlan; children: React
 
 // --------------------------------------------------------------- helpers
 
-/** An undecided line in the copy, drawn as a dashed note so it is never mistaken for final copy. */
-function Placeholder({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div role="note" className={cx('tm-placeholder rounded-md px-4 py-3 text-left text-sm', className)}>
-      <span className="font-semibold text-warning">Placeholder: </span>
-      {children}
-    </div>
-  );
-}
-
 function Section({ id, children, className, label }: { id?: string; children: ReactNode; className?: string; label?: string }) {
   return (
     <section id={id} aria-label={label} className={cx('mx-auto w-full max-w-landing px-7 py-10 max-sm:px-4 max-sm:py-7', className)}>
@@ -134,7 +120,7 @@ function Heading({ children, sub, center = true, id }: { children: ReactNode; su
   );
 }
 
-// ------------------------------------------------------------ 0. nav
+// ------------------------------------------------------------ nav
 
 const NAV_LINKS: Array<{ href: string; label: string }> = [
   { href: '#how', label: 'How it works' },
@@ -231,7 +217,7 @@ function TeamsNav() {
   );
 }
 
-// ---------------------------------------------------- 1. announcement bar
+// ---------------------------------------------------- announcement bar
 
 function AnnouncementBar() {
   return (
@@ -246,7 +232,7 @@ function AnnouncementBar() {
   );
 }
 
-// --------------------------------------------------------------- 2. hero
+// --------------------------------------------------------------- hero
 
 function Hero() {
   return (
@@ -264,9 +250,9 @@ function Hero() {
             <ClaimButton size="lg" />
             <FindLink size="lg" />
           </div>
-          <div className="tm-reveal tm-measure flex w-full flex-col items-start gap-3" style={{ '--i': 3 } as CSSProperties}>
-            <p className="m-0 text-sm text-ink-muted">Verify with your work email in about a minute. No install.</p>
-          </div>
+          <p className="tm-reveal m-0 text-sm text-ink-muted" style={{ '--i': 3 } as CSSProperties}>
+            Verify with your work email in about a minute. No install.
+          </p>
         </div>
         <div className="tm-reveal w-full" style={{ '--i': 4 } as CSSProperties}>
           <HeroDemo />
@@ -276,10 +262,10 @@ function Hero() {
   );
 }
 
-// ------------------------------------------------------- 3. logo wall
+// ------------------------------------------------------- logo wall
 
 /** Fewer live boards with logos than this and the wall stays on skeleton tiles. */
-export const LOGO_WALL_MIN = 6;
+const LOGO_WALL_MIN = 6;
 const LOGO_WALL_MAX = 24;
 
 /** Live boards that have a logo, most active first (posts, then followers). Read only. */
@@ -348,7 +334,7 @@ function LogoWall() {
   );
 }
 
-// ------------------------------------------------------- 4. big idea
+// ------------------------------------------------------- big idea
 
 const BEATS: Array<{ title: string; body: string; icon: IconName }> = [
   { title: 'Heard.', body: 'Every bug and request gets a home, and duplicates get merged into one.', icon: 'messages' },
@@ -379,7 +365,7 @@ function BigIdea({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   );
 }
 
-// ------------------------------------------- 5. your board may already exist
+// ------------------------------------------- your board may already exist
 
 function AlreadyExists() {
   const proof = [
@@ -418,7 +404,7 @@ function AlreadyExists() {
   );
 }
 
-// ---------------------------------------------------- 6. how it works
+// ---------------------------------------------------- how it works
 
 const STEPS: Array<{ title: string; body: string; mock: () => ReactNode }> = [
   {
@@ -531,7 +517,7 @@ function HowItWorks() {
   );
 }
 
-// ------------------------------------------------- 8. benefit blocks
+// ------------------------------------------------- benefit blocks
 
 const BENEFITS: Array<{ title: string; body: string }> = [
   { title: 'Know what to build next.', body: 'Votes and volume rank every request. Stop guessing from the loudest Slack thread.' },
@@ -646,7 +632,7 @@ function Benefits() {
   );
 }
 
-// ------------------------------------------- 9. teams of every size (tabs)
+// ------------------------------------------- teams of every size (tabs)
 
 const SIZES: Array<{ tab: string; body: string; mock: () => ReactNode }> = [
   { tab: 'Solo makers', body: 'Claim in a minute and reply from your phone. Publisense works as an installable web app.', mock: () => <SoloMock /> },
@@ -739,10 +725,10 @@ function SizeTabs() {
   );
 }
 
-// ---------------------------------------------------------- 11. trust
+// ---------------------------------------------------------- trust
 
 function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
-  const items: Array<{ title: string; body: ReactNode; icon: IconName }> = [
+  const items: Array<{ title: string; body: string; icon: IconName }> = [
     {
       title: 'Verified means verified.',
       body: 'Only people with a work email on your domain, or control of your DNS, can claim your board.',
@@ -755,11 +741,7 @@ function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
     },
     {
       title: 'Users stay in control.',
-      body: (
-        <>
-          Every email has a one-click unsubscribe. Export your data or delete your account anytime from Settings.
-        </>
-      ),
+      body: 'Every email has a one-click unsubscribe. Export your data or delete your account anytime from Settings.',
       icon: 'user',
     },
     { title: 'Reasonable email.', body: 'Notifications are batched and capped, so nobody gets spammed.', icon: 'mail' },
@@ -774,7 +756,7 @@ function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
               <Icon name={it.icon} size={18} className="text-brand" />
               <h3 className="m-0 text-md font-semibold text-ink">{it.title}</h3>
             </span>
-            <div className="mt-2 text-base text-ink-secondary">{it.body}</div>
+            <p className="m-0 mt-2 text-base text-ink-secondary">{it.body}</p>
           </div>
         ))}
       </div>
@@ -793,12 +775,11 @@ function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   );
 }
 
-// ---------------------------------------------------------- 11b. pricing
+// ---------------------------------------------------------- pricing
 
 type Billing = 'annual' | 'monthly';
 
-/** A feature line; `note` is an undecided detail drawn as a dashed placeholder under it. */
-type Feature = { text: string; note?: string };
+type Feature = { text: string };
 
 type Tier = {
   name: string;
@@ -953,14 +934,11 @@ function TierCard({ tier, billing, index, spot }: { tier: Tier; billing: Billing
       ) : null}
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {tier.features.map((f) => (
-          <li key={f.text} className="flex flex-col gap-2 text-base text-ink-secondary">
-            <span className="flex items-start gap-3">
-              <span className="mt-1 shrink-0 text-brand">
-                <Icon name="check" size={16} />
-              </span>
-              {f.text}
+          <li key={f.text} className="flex items-start gap-3 text-base text-ink-secondary">
+            <span className="mt-1 shrink-0 text-brand">
+              <Icon name="check" size={16} />
             </span>
-            {f.note ? <Placeholder>{f.note}</Placeholder> : null}
+            {f.text}
           </li>
         ))}
       </ul>
@@ -986,7 +964,7 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   );
 }
 
-// ------------------------------------------------------------ 12. FAQ
+// ------------------------------------------------------------ FAQ
 
 const FAQS: Array<{ q: string; a: ReactNode }> = [
   {
@@ -1056,7 +1034,7 @@ function Faq() {
   );
 }
 
-// ------------------------------------------------------- 13. final CTA
+// ------------------------------------------------------- final CTA
 
 function FinalCta() {
   const ref = usePauseOffscreen<HTMLElement>();

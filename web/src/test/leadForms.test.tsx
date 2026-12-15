@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../App';
 import { Providers } from '../Providers';
 
-/* /teams "Request early access" dialog and the /contact enterprise form, both POSTing to /api/contact. */
+/* /teams "Request early access" dialog and the /contact sales form, both POSTing to /api/contact. */
 
 vi.mock('../api/boards', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/boards')>()), fetchBoards: vi.fn(async () => []) }));
 
@@ -85,7 +85,7 @@ describe('/contact', () => {
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'We need SSO.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
     expect(await screen.findByText(/Thanks, Ana Ruiz/)).toBeTruthy();
-    expect(sentBody()).toMatchObject({ kind: 'enterprise', name: 'Ana Ruiz', email: 'ana@acme.dev', company: 'Acme', products: '6-20', message: 'We need SSO.' });
+    expect(sentBody()).toMatchObject({ kind: 'sales', name: 'Ana Ruiz', email: 'ana@acme.dev', company: 'Acme', products: '6-20', message: 'We need SSO.' });
   });
 
   it('shows server field errors from a 400', async () => {

@@ -5,7 +5,6 @@ import { HeaderFrame, headerNavLink } from './HeaderFrame';
 import { GuestMenu } from './GuestMenu';
 import { useAuthDialog } from './auth';
 
-
 /**
  * The website header for `chrome: 'site'` pages (shell/layout.ts), in place of
  * the app's nav rail, top bar and tab bar: brand home link, About · Terms · Privacy,

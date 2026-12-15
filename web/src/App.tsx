@@ -50,7 +50,7 @@ const DevKit = import.meta.env.DEV ? lazy(() => import('./pages/DevKit')) : null
  *   /messages/*, and /admin/*, while Manage, Settings, and 404 keep NavRail drawer-only.
  * - Standalone links (about, terms, privacy, password reset, unsubscribe) use SITE_PAGE.
  * - /teams (marketing landing for product teams) is lazy-loaded and draws its own chrome (MARKETING_PAGE).
- * - /contact (the Enterprise "Talk to us" form) is lazy-loaded in the same bare frame.
+ * - /contact (the sales form) is lazy-loaded in the same bare frame.
  */
 export const routes = [
   {

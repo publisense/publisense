@@ -12,7 +12,6 @@ import { UserMenu } from './UserMenu';
 import { useAuthDialog } from './auth';
 import { routeComposerScope, useComposer } from './composer';
 
-
 /**
  * Full-width sticky TopBar seated above the main column (and optional NavRail on /admin).
  * - Left: optional Sidebar toggle + BrandSymbol + wordmark + Feed · Categories links.

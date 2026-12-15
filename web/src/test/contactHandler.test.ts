@@ -4,7 +4,7 @@ import handler, { MIN_FILL_MS, leadEmail, rateLimited, resetRateLimit, validateL
 /* /api/contact: validates, screens spam, and emails support through Resend with reply-to the submitter. */
 const OLD = Date.now() - 10_000;
 const early = { kind: 'early_access', email: 'Ana@Acme.dev', product: 'acme.dev', plan: 'Team', website: '', started_at: OLD };
-const ent = { kind: 'enterprise', name: 'Ana', email: 'ana@acme.dev', company: 'Acme', products: '2-5', message: 'Need SSO', website: '', started_at: OLD };
+const ent = { kind: 'sales', name: 'Ana', email: 'ana@acme.dev', company: 'Acme', products: '2-5', message: 'Need SSO', website: '', started_at: OLD };
 
 function call(method: string, body?: unknown, ip = '1.2.3.4') {
   const out = { status: 0, body: '', headers: {} as Record<string, string> };
@@ -40,8 +40,8 @@ describe('validateLead', () => {
     expect(validateLead({ ...early, kind: 'other' })).toMatchObject({ ok: false, errors: { form: 'Invalid request.' } });
     expect(validateLead(null)).toMatchObject({ ok: false });
   });
-  it('requires every enterprise field and a known product count', () => {
-    const v = validateLead({ kind: 'enterprise', email: '', name: '', company: '', products: '7', message: '', started_at: OLD });
+  it('requires every sales field and a known product count', () => {
+    const v = validateLead({ kind: 'sales', email: '', name: '', company: '', products: '7', message: '', started_at: OLD });
     expect(v).toMatchObject({ ok: false, errors: { email: expect.any(String), name: expect.any(String), company: expect.any(String), products: expect.any(String), message: expect.any(String) } });
   });
   it('caps long fields', () => {
@@ -56,7 +56,7 @@ describe('validateLead', () => {
 
 describe('leadEmail', () => {
   it('escapes HTML in submitted values', () => {
-    const m = leadEmail({ kind: 'enterprise', name: '<b>x</b>', email: 'a@b.co', company: 'Acme', products: '1', message: 'hi' });
+    const m = leadEmail({ kind: 'sales', name: '<b>x</b>', email: 'a@b.co', company: 'Acme', products: '1', message: 'hi' });
     expect(m.html).toContain('&lt;b&gt;x&lt;/b&gt;');
     expect(m.subject).toBe('Sales enquiry: Acme (a@b.co)');
   });

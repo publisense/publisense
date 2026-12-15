@@ -1,5 +1,5 @@
 /**
- * Early-access requests (/teams Team and Hub) and enterprise enquiries (/contact).
+ * Early-access requests (/teams Team and Hub) and sales enquiries (/contact).
  * Both POST to the /api/contact Vercel function, which emails support; nothing is stored.
  */
 
@@ -12,7 +12,7 @@ export const SUPPORT_EMAIL = 'support@publisense.app';
 
 export type LeadInput =
   | { kind: 'early_access'; email: string; product: string; plan: LeadPlan }
-  | { kind: 'enterprise'; name: string; email: string; company: string; products: ProductCount | ''; message: string };
+  | { kind: 'sales'; name: string; email: string; company: string; products: ProductCount | ''; message: string };
 
 /** Spam screens the function checks: a hidden field people never fill, and when the form opened. */
 export interface LeadGuard {
