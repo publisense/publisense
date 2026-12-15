@@ -101,7 +101,7 @@ describe('/teams marketing page', () => {
     expect(within(pricing).getByText(/\+\$25\/mo per extra/)).toBeTruthy();
     expect(within(pricing).getByRole('button', { name: /Claim your board free/ })).toBeTruthy();
     expect(within(pricing).getAllByRole('button', { name: 'Request early access' })).toHaveLength(2);
-    expect(within(pricing).getByRole('link', { name: 'Talk to us' }).getAttribute('href')).toBe('/contact');
+    expect(within(pricing).getByRole('link', { name: 'Contact sales' }).getAttribute('href')).toBe('/contact');
   });
 
   it('trust section links the real legal pages and states account export and deletion', async () => {
