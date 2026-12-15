@@ -361,7 +361,7 @@ function BigIdea({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   return (
     <Section label="Closing the loop">
       <Heading
-        sub="Feedback forms go into a black hole. Forum threads get buried under 400 replies. Publisense turns every request into a public post with a status, a vote count and a team answer, so users can see they were heard and you can see what matters most."
+        sub="Feedback forms go into a black hole. Forum threads get buried under 400 replies. Publisense gives every request a public status, a vote count and a team answer."
       >
         It&rsquo;s not about collecting feedback. It&rsquo;s about closing the loop.
       </Heading>
