@@ -344,7 +344,6 @@ function LogoWall() {
         <MarqueeRow boards={rows[0]} />
         <MarqueeRow boards={rows[1]} reverse />
       </div>
-      <p className="tm-reveal m-0 mt-4 text-center text-xs text-ink-muted">Public boards on Publisense. Not an endorsement by these companies.</p>
     </Section>
   );
 }
@@ -638,7 +637,6 @@ function Benefits() {
               <p className="tm-measure m-0 text-lg text-ink-secondary">{b.body}</p>
             </div>
             <div className={cx('tm-ben-panel', i === 2 && 'is-stack')} aria-hidden="true">
-              <span className="tm-sample text-xs font-medium text-ink-muted">sample</span>
               {BENEFIT_PANELS[i]?.()}
             </div>
           </div>

@@ -119,7 +119,6 @@ describe('/teams marketing page', () => {
     expect(link?.getAttribute('href')).toBe('/b/board-8');
     expect(within(wall).queryByText('No Logo')).toBeNull();
     expect(within(wall).queryByText('Pending Board')).toBeNull();
-    expect(within(wall).getByText('Public boards on Publisense. Not an endorsement by these companies.')).toBeTruthy();
     expect(within(wall).queryByRole('note')).toBeNull();
   });
 

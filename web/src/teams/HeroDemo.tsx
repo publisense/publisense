@@ -152,7 +152,6 @@ export function HeroDemo() {
           </div>
         </div>
       </div>
-      <figcaption className="text-center text-xs text-ink-muted">Illustration · sample board</figcaption>
     </figure>
   );
 }

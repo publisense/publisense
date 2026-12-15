@@ -353,11 +353,6 @@
 .tm-ben-panel.is-stack {
   justify-items: center;
 }
-.tm-sample {
-  position: absolute;
-  top: 10px;
-  right: 14px;
-}
 @media (max-width: 819.98px) {
   .tm-bens {
     gap: 40px;
