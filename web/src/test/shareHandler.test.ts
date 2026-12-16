@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import handler from '../../api/share';
+import handler, { safeOrigin } from '../../api/share';
 
 /* The crawler-only link-preview function: real meta for a page that exists, a real 404 for one that doesn't. */
 function call(kind: string, key: string, headers: Record<string, string> = { host: 'publisense.app' }) {
@@ -14,9 +14,11 @@ function call(kind: string, key: string, headers: Record<string, string> = { hos
 
 const INDEX = '<html><head><title>Publisense</title></head><body></body></html>';
 
+const HTML_HEADERS = { 'content-type': 'text/html; charset=utf-8' };
+
 function mockFetch(rows: unknown[] | 'error') {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (url.endsWith('/index.html')) return new Response(INDEX);
+    if (url.endsWith('/index.html')) return new Response(INDEX, { headers: HTML_HEADERS });
     if (rows === 'error') return new Response('down', { status: 503 });
     return new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json' } });
   }));
@@ -104,7 +106,7 @@ describe('share_unfurl logging (0054)', () => {
 
   it('still answers the preview when logging fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.endsWith('/index.html')) return new Response(INDEX);
+      if (url.endsWith('/index.html')) return new Response(INDEX, { headers: HTML_HEADERS });
       if (url.endsWith('/rpc/record_event')) throw new Error('timeout');
       return new Response(JSON.stringify([{ slug: 'cursor', name: 'Cursor', tagline: 'AI code editor' }]));
     }));
@@ -137,11 +139,82 @@ describe('host header validation & SSRF prevention', () => {
     expect(fetchedUrls.some((u) => u === 'https://publisense.app/index.html')).toBe(true);
   });
 
-  it('allows trusted Vercel preview and localhost hosts', async () => {
+  it('rejects arbitrary *.vercel.app hosts and falls back to SITE', async () => {
+    expect(safeOrigin('untrusted-thirdparty.vercel.app')).toBe('https://publisense.app');
     mockFetch([{ slug: 'cursor', name: 'Cursor', tagline: 'AI code editor' }]);
     await call('board', 'cursor', { host: 'preview-branch.vercel.app' });
     const fetchedUrls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
-    expect(fetchedUrls.some((u) => u === 'https://preview-branch.vercel.app/index.html')).toBe(true);
+    expect(fetchedUrls.some((u) => u.includes('preview-branch.vercel.app'))).toBe(false);
+    expect(fetchedUrls.some((u) => u === 'https://publisense.app/index.html')).toBe(true);
+  });
+
+  it('rejects loopback hosts in production or on Vercel and falls back to SITE', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL', '1');
+    expect(safeOrigin('127.0.0.1:8080')).toBe('https://publisense.app');
+    expect(safeOrigin('localhost:3001')).toBe('https://publisense.app');
+    mockFetch([{ slug: 'cursor', name: 'Cursor', tagline: 'AI code editor' }]);
+    await call('board', 'cursor', { 'x-forwarded-host': '127.0.0.1:8080', host: '127.0.0.1:8080' });
+    const fetchedUrls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(fetchedUrls.some((u) => u.includes('127.0.0.1'))).toBe(false);
+    expect(fetchedUrls.some((u) => u === 'https://publisense.app/index.html')).toBe(true);
+  });
+
+  it('allows loopback hosts only in non-production local development', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('VERCEL', '');
+    expect(safeOrigin('localhost:3001')).toBe('http://localhost:3001');
+    expect(safeOrigin('127.0.0.1:3001')).toBe('http://127.0.0.1:3001');
+  });
+
+  it('accepts exact deployment host from VERCEL_URL and ignores x-forwarded-host', async () => {
+    vi.stubEnv('VERCEL_URL', '  https://publisense-preview-123.vercel.app/  ');
+    expect(safeOrigin('publisense-preview-123.vercel.app')).toBe('https://publisense-preview-123.vercel.app');
+    expect(safeOrigin('other-app.vercel.app')).toBe('https://publisense.app');
+    mockFetch([{ slug: 'cursor', name: 'Cursor', tagline: 'AI code editor' }]);
+    await call('board', 'cursor', { 'x-forwarded-host': 'evil.vercel.app', host: 'publisense-preview-123.vercel.app' });
+    const fetchedUrls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(fetchedUrls.some((u) => u === 'https://publisense-preview-123.vercel.app/index.html')).toBe(true);
+    expect(fetchedUrls.some((u) => u.includes('evil.vercel.app'))).toBe(false);
+  });
+
+  it('fetches the shell from the public site in production, never the protected deployment URL', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VERCEL_URL', 'publisense-abc123.vercel.app');
+    mockFetch([{ slug: 'cursor', name: 'Cursor', tagline: 'AI code editor' }]);
+    await call('board', 'cursor', { host: 'publisense-abc123.vercel.app' });
+    const fetchedUrls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(fetchedUrls.some((u) => u === 'https://publisense.app/index.html')).toBe(true);
+    expect(fetchedUrls.some((u) => u.includes('abc123'))).toBe(false);
+  });
+
+  it('accepts VERCEL_BRANCH_URL and VERCEL_PROJECT_PRODUCTION_URL and falls back to SITE on invalid env values', () => {
+    vi.stubEnv('VERCEL_BRANCH_URL', 'publisense-git-feat.vercel.app');
+    vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'https://prod.publisense.app');
+    vi.stubEnv('VERCEL_URL', 'not a valid url ://');
+    expect(safeOrigin('publisense-git-feat.vercel.app')).toBe('https://publisense-git-feat.vercel.app');
+    expect(safeOrigin('prod.publisense.app')).toBe('https://prod.publisense.app');
+    expect(safeOrigin(process.env.VERCEL_URL)).toBe('https://publisense.app');
+  });
+
+  it('redirects to SITE instead of serving non-OK or non-HTML upstream responses', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/index.html')) return new Response('server error', { status: 500, headers: HTML_HEADERS });
+      return new Response(JSON.stringify([]));
+    }));
+    const errRes = await call('board', 'cursor');
+    expect(errRes.status).toBe(302);
+    expect(errRes.headers.location).toBe('https://publisense.app');
+    expect(errRes.headers['cache-control']).toBeUndefined();
+
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/index.html')) return new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } });
+      return new Response(JSON.stringify([]));
+    }));
+    const jsonRes = await call('board', 'cursor');
+    expect(jsonRes.status).toBe(302);
+    expect(jsonRes.headers.location).toBe('https://publisense.app');
+    expect(jsonRes.headers['cache-control']).toBeUndefined();
   });
 });
 

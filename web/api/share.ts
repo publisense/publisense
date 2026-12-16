@@ -69,37 +69,72 @@ export async function recordUnfurl(base: string, anon: string, path: string): Pr
   }
 }
 
-const TRUSTED_HOST_RE =
-  /^(?:publisense\.app|(?:[a-z0-9-]+\.)*publisense\.app|(?:[a-z0-9-]+\.)*vercel\.app|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)$/i;
+const PUBLISENSE_HOST_RE = /^(?:[a-z0-9-]+\.)*publisense\.app$/i;
+const LOOPBACK_HOST_RE = /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
 
-/** Validate host header against trusted domains to prevent SSRF and response poisoning. */
+function normalizeHost(raw: string | null | undefined): string | null {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed) && !/^[a-z0-9.-]+:\d+$/i.test(trimmed)) {
+    return null;
+  }
+  try {
+    const hasScheme = /^https?:\/\//i.test(trimmed);
+    const parsed = new URL(hasScheme ? trimmed : `http://${trimmed}`);
+    if (parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+      return null;
+    }
+    return parsed.host.toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
+
+function trustedVercelHosts(): Set<string> {
+  const hosts = new Set<string>();
+  for (const raw of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]) {
+    const normalized = normalizeHost(raw);
+    if (normalized) hosts.add(normalized);
+  }
+  return hosts;
+}
+
+/** Validate host against exact trusted domains to prevent SSRF and response poisoning. */
 export function safeOrigin(host: string | null | undefined): string {
-  const h = (host ?? '').trim();
-  if (h && TRUSTED_HOST_RE.test(h)) {
-    const proto = /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(h) ? 'http' : 'https';
-    return `${proto}://${h}`;
+  const h = normalizeHost(host);
+  if (!h) return SITE;
+  if (PUBLISENSE_HOST_RE.test(h) || trustedVercelHosts().has(h)) {
+    return `https://${h}`;
+  }
+  if (process.env.NODE_ENV !== 'production' && process.env.VERCEL !== '1' && LOOPBACK_HOST_RE.test(h)) {
+    return `http://${h}`;
   }
   return SITE;
 }
 
 export default async function handler(req: Req, res: Res): Promise<void> {
-  const host = one(req.headers['x-forwarded-host']) || one(req.headers.host);
-  const origin = safeOrigin(host);
+  // Production fetches the shell from the public custom domain: the per-deployment
+  // VERCEL_URL sits behind Vercel Deployment Protection (302 to SSO), which would
+  // fail the text/html check and bounce every share link to the home page.
+  const origin = process.env.VERCEL_ENV === 'production' ? SITE : safeOrigin(one(req.headers.host));
   let html = '';
   let missing = false;
   try {
     const page = await fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(2000) });
-    html = await page.text();
-    const meta = await lookup(one(req.query.kind), one(req.query.key));
-    if (meta === 'missing') missing = true;
-    else if (meta) {
-      html = applyMeta(html, meta);
-      const base = (process.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '');
-      const anon = (process.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
-      const kind = one(req.query.kind);
-      const key = one(req.query.key);
-      if (base && anon && (kind === 'board' || kind === 'hub' || kind === 'post' || kind === 'user')) {
-        await recordUnfurl(base, anon, `/${kind === 'board' ? 'b' : kind === 'hub' ? 'h' : kind === 'user' ? 'u' : 'post'}/${key}`);
+    const contentType = (page.headers.get('content-type') ?? '').trim();
+    if (page.ok && /^text\/html(?:\s*;|$)/i.test(contentType)) {
+      html = await page.text();
+      const meta = await lookup(one(req.query.kind), one(req.query.key));
+      if (meta === 'missing') missing = true;
+      else if (meta) {
+        html = applyMeta(html, meta);
+        const base = (process.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '');
+        const anon = (process.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+        const kind = one(req.query.kind);
+        const key = one(req.query.key);
+        if (base && anon && (kind === 'board' || kind === 'hub' || kind === 'post' || kind === 'user')) {
+          await recordUnfurl(base, anon, `/${kind === 'board' ? 'b' : kind === 'hub' ? 'h' : kind === 'user' ? 'u' : 'post'}/${key}`);
+        }
       }
     }
   } catch {
