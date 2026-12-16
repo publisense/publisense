@@ -182,14 +182,16 @@ const FOOTER_LINK = 'whitespace-nowrap text-base text-ink-secondary no-underline
 export function TeamsFooter({ base = '' }: { base?: string }) {
   return (
     <footer aria-label="Site footer" className="border-t border-line">
-      <div className="mx-auto grid w-full max-w-landing grid-cols-5 gap-8 px-7 py-10 max-md:grid-cols-3 max-md:gap-x-3 max-sm:px-4 max-sm:py-8">
-        <div className="col-span-2 flex flex-col items-start gap-4 max-md:col-span-3">
+      <div className="mx-auto flex w-full max-w-landing justify-between gap-8 px-7 py-10 max-md:flex-col max-sm:px-4 max-sm:py-8">
+        <div className="flex flex-col items-start gap-4">
           <Link to="/" aria-label="Publisense home" className="flex items-center gap-2 text-ink no-underline">
             <BrandSymbol />
             <span className="text-lg font-bold">Publisense</span>
           </Link>
           <p className="m-0 max-w-footer-blurb text-base text-ink-secondary">Public feedback boards where users post, upvote, and hear back from your team.</p>
         </div>
+        {/* Link columns hug the right edge, so the last one lines up with the X icon below. */}
+        <div className="flex gap-10 max-md:justify-between max-md:gap-3">
         {FOOTER_COLUMNS.map((col) => (
           <nav key={col.title} aria-label={`${col.title} links`} className="flex flex-col gap-3">
             <span className="text-sm font-semibold text-ink">{col.title}</span>
@@ -211,6 +213,7 @@ export function TeamsFooter({ base = '' }: { base?: string }) {
             )}
           </nav>
         ))}
+        </div>
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex w-full max-w-landing items-center justify-between gap-4 px-7 py-4 text-sm text-ink-muted max-sm:px-4">
