@@ -637,11 +637,14 @@
   0% {
     transform: translate3d(0, 0, 0) scale(1);
   }
-  33% {
-    transform: translate3d(-18%, 14%, 0) scale(1.1);
+  25% {
+    transform: translate3d(-38%, 18%, 0) scale(1.15);
   }
-  66% {
-    transform: translate3d(10%, 24%, 0) scale(0.94);
+  50% {
+    transform: translate3d(-62%, 42%, 0) scale(0.92);
+  }
+  75% {
+    transform: translate3d(-20%, 36%, 0) scale(1.08);
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -649,26 +652,30 @@
 }
 [data-theme='light'] .tm-glow.tm-hero-glow-a,
 [data-theme='light'] .tm-glow.tm-hero-glow-b {
-  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 22%, transparent), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 28%, transparent), transparent 66%);
+}
+[data-theme='light'] .tm-glow.tm-hero-glow-a {
+  width: 64%;
+  top: -30%;
+  opacity: 0.65;
+}
+[data-theme='light'] .tm-glow.tm-hero-glow-b {
+  width: 50%;
+  left: -20%;
+  opacity: 0.5;
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-theme='light'] .tm-glow.tm-hero-glow-a,
   [data-theme='light'] .tm-glow.tm-hero-glow-b {
     animation-name: tm-orbit;
-    animation-duration: 32s;
+    animation-duration: 20s;
     animation-timing-function: ease-in-out;
     animation-direction: normal;
   }
   [data-theme='light'] .tm-glow.tm-hero-glow-b {
-    animation-duration: 40s;
+    animation-duration: 26s;
     animation-direction: reverse;
   }
-}
-[data-theme='light'] .tm-glow.tm-hero-glow-a {
-  opacity: 0.6;
-}
-[data-theme='light'] .tm-glow.tm-hero-glow-b {
-  opacity: 0.45;
 }
 [data-theme='light'] .tm-hero .tm-grain {
   opacity: 0.05;
