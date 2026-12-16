@@ -60,8 +60,7 @@
   transition: transform 160ms var(--ease-out);
 }
 .tm-btn:hover .tm-arrow,
-.tm-link:hover .tm-arrow,
-.tm-arrow-host:hover .tm-arrow {
+.tm-link:hover .tm-arrow {
   transform: translate3d(3px, 0, 0);
 }
 .tm-link {
