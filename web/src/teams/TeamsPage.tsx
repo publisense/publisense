@@ -217,21 +217,6 @@ function TeamsNav() {
   );
 }
 
-// ---------------------------------------------------- announcement bar
-
-function AnnouncementBar() {
-  return (
-    <div className="border-b border-line bg-subtle">
-      <p className="m-0 mx-auto flex max-w-landing flex-wrap items-center justify-center gap-2 px-4 py-2 text-center text-sm text-ink-secondary">
-        <span className="font-semibold text-ink">New:</span> Verified teams can now reply in their own team voice.
-        <a href="#how" className="tm-link tm-arrow-host font-semibold text-brand">
-          See how <span className="tm-arrow" aria-hidden="true">→</span>
-        </a>
-      </p>
-    </div>
-  );
-}
-
 // --------------------------------------------------------------- hero
 
 function Hero() {
@@ -1067,7 +1052,6 @@ export default function TeamsPage() {
   const reduced = useReducedMotion();
   return (
     <div ref={root} data-reduced-motion={reduced || undefined} className="flex min-h-dvh flex-col bg-page text-ink">
-      <AnnouncementBar />
       <TeamsNav />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Hero />
