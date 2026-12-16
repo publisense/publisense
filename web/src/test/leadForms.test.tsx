@@ -33,7 +33,7 @@ describe('early access dialog', () => {
     const pricing = await screen.findByRole('region', { name: 'Pricing' });
     const buttons = within(pricing).getAllByRole('button', { name: 'Request early access' });
     fireEvent.click(buttons[1]!);
-    return screen.findByRole('dialog', { name: 'Request early access to Hub' });
+    return screen.findByRole('dialog', { name: 'Request early access' });
   }
 
   it('requires a work email before sending', async () => {
@@ -45,7 +45,7 @@ describe('early access dialog', () => {
 
   it('sends email, product and the prefilled plan, then shows the success state', async () => {
     const dialog = await openHub();
-    expect((within(dialog).getByLabelText('Plan') as HTMLInputElement).value).toBe('Hub');
+    expect((within(dialog).getByLabelText('Plan') as HTMLSelectElement).value).toBe('Hub');
     fireEvent.change(within(dialog).getByLabelText('Work email'), { target: { value: 'ana@acme.dev' } });
     fireEvent.change(within(dialog).getByLabelText(/Product or board/), { target: { value: 'acme.dev' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Request early access' }));
@@ -53,6 +53,15 @@ describe('early access dialog', () => {
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/contact');
     expect(sentBody()).toMatchObject({ kind: 'early_access', email: 'ana@acme.dev', product: 'acme.dev', plan: 'Hub', website: '' });
     expect(typeof sentBody().started_at).toBe('number');
+  });
+
+  it('lets the visitor switch plan in the dropdown', async () => {
+    const dialog = await openHub();
+    fireEvent.change(within(dialog).getByLabelText('Plan'), { target: { value: 'Team' } });
+    fireEvent.change(within(dialog).getByLabelText('Work email'), { target: { value: 'ana@acme.dev' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Request early access' }));
+    expect(await within(dialog).findByRole('status')).toBeTruthy();
+    expect(sentBody()).toMatchObject({ plan: 'Team' });
   });
 
   it('shows an error with the support address when sending fails', async () => {

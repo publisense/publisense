@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { LEAD_COPY, PRODUCT_COUNTS, submitLead, SUPPORT_EMAIL, type LeadInput, type LeadPlan, type ProductCount } from '../api/leads';
+import { LEAD_COPY, LEAD_PLANS, PRODUCT_COUNTS, submitLead, SUPPORT_EMAIL, type LeadInput, type LeadPlan, type ProductCount } from '../api/leads';
 import { Button, Dialog, Field, Icon, Input, Select, Textarea } from '../ui';
 
 /*
@@ -47,14 +47,15 @@ function FormError({ children }: { children: ReactNode }) {
 
 export function EarlyAccessDialog({ open, plan, onClose }: { open: boolean; plan: LeadPlan; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} title={`Request early access to ${plan}`} description="We’ll email you when your spot opens.">
+    <Dialog open={open} onClose={onClose} title="Request early access" description="We’ll email you when your spot opens.">
       {open ? <EarlyAccessForm key={plan} plan={plan} onDone={onClose} /> : null}
     </Dialog>
   );
 }
 
-function EarlyAccessForm({ plan, onDone }: { plan: LeadPlan; onDone: () => void }) {
+function EarlyAccessForm({ plan: initialPlan, onDone }: { plan: LeadPlan; onDone: () => void }) {
   const { honeypot, guard } = useGuard();
+  const [plan, setPlan] = useState<LeadPlan>(initialPlan);
   const [email, setEmail] = useState('');
   const [product, setProduct] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -109,7 +110,13 @@ function EarlyAccessForm({ plan, onDone }: { plan: LeadPlan; onDone: () => void 
         <Input value={product} maxLength={300} onChange={(e) => setProduct(e.target.value)} />
       </Field>
       <Field label="Plan">
-        <Input value={plan} readOnly />
+        <Select value={plan} onChange={(e) => setPlan(e.target.value as LeadPlan)}>
+          {LEAD_PLANS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </Select>
       </Field>
       {honeypot}
       <Button type="submit" block loading={busy}>
