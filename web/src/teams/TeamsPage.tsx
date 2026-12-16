@@ -704,7 +704,6 @@ const TIERS: Tier[] = [
       annual: { amount: '$119', unit: '/mo per hub, billed yearly' },
       monthly: { amount: '$149', unit: '/mo per hub, billed monthly' },
     },
-    lead: 'Cross-category demand benchmarks',
     features: [
       { text: 'Everything in Team' },
       { text: 'Up to 5 boards (+$25/mo per extra)' },
