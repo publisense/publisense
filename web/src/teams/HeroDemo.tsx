@@ -7,7 +7,7 @@ import { useInView, usePageVisible, useReducedMotion } from './motion';
  * Hero showpiece: one 8 s timeline drives both the typed search and the post
  * card, so they stay in sync. Purely illustrative, so it is aria-hidden.
  *
- *   0.15–1.35 s  "Example app…" is typed into the search above the card
+ *   0.15–1.35 s  "Acme…" is typed into the search above the card
  *   1.6 s        "board already live" hint pops into the search bar
  *   2.4 s        Under review → Planned
  *   3.6 s        → In progress, votes start ticking 231 → 248
@@ -18,7 +18,7 @@ import { useInView, usePageVisible, useReducedMotion } from './motion';
 
 const LOOP_MS = 8000;
 const TICK_MS = 100;
-const QUERY = 'Example app…';
+const QUERY = 'Acme…';
 const VOTES_FROM = 231;
 const VOTES_TO = 248;
 const FLOW: Array<{ status: PostStatus; label: string }> = [
@@ -96,7 +96,7 @@ export function HeroDemo() {
       <div className="tm-board overflow-hidden rounded-lg border border-line bg-card">
         <div className="flex items-center gap-2 border-b border-line bg-subtle px-4 py-3 text-sm text-ink-secondary">
           <span>
-            <b className="font-semibold text-ink">Example app</b> · Feedback board
+            <b className="font-semibold text-ink">Acme</b> · Feedback board
           </span>
           <span className="ml-auto inline-flex items-center gap-1 rounded-pill bg-brand-soft px-2 py-1 text-xs font-semibold text-brand">
             <Icon name="check" size={12} />
@@ -134,8 +134,8 @@ export function HeroDemo() {
 
         <div className={cx('tm-spring tm-reply', replied && 'is-on')}>
           <p className="m-0 mb-1 flex items-center gap-2 text-sm font-semibold text-ink">
-            <span className="grid size-5 shrink-0 place-items-center rounded-sm bg-brand text-xs font-bold text-on-brand">E</span>
-            Example app team
+            <span className="grid size-5 shrink-0 place-items-center rounded-sm bg-brand text-xs font-bold text-on-brand">A</span>
+            Acme team
             <span className="rounded-pill bg-brand px-2 text-xs font-semibold text-on-brand">Team replied</span>
           </p>
           <p className="m-0 text-base text-ink-secondary">Shipped today. Thanks to everyone who upvoted, you&rsquo;re all getting a note.</p>
