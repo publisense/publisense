@@ -628,3 +628,55 @@
     left: -10%;
   }
 }
+
+/* -------------------------------------------- light mode: calmer glow
+ * Dark keeps the full treatment. In light, the hero glow is softer and
+ * moves on its own in a slow loop, the pricing glow is off, and the
+ * pointer spotlight on cards is off. */
+@keyframes tm-orbit {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(-18%, 14%, 0) scale(1.1);
+  }
+  66% {
+    transform: translate3d(10%, 24%, 0) scale(0.94);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+[data-theme='light'] .tm-glow.tm-hero-glow-a,
+[data-theme='light'] .tm-glow.tm-hero-glow-b {
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 22%, transparent), transparent 65%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme='light'] .tm-glow.tm-hero-glow-a,
+  [data-theme='light'] .tm-glow.tm-hero-glow-b {
+    animation-name: tm-orbit;
+    animation-duration: 32s;
+    animation-timing-function: ease-in-out;
+    animation-direction: normal;
+  }
+  [data-theme='light'] .tm-glow.tm-hero-glow-b {
+    animation-duration: 40s;
+    animation-direction: reverse;
+  }
+}
+[data-theme='light'] .tm-glow.tm-hero-glow-a {
+  opacity: 0.6;
+}
+[data-theme='light'] .tm-glow.tm-hero-glow-b {
+  opacity: 0.45;
+}
+[data-theme='light'] .tm-hero .tm-grain {
+  opacity: 0.05;
+}
+[data-theme='light'] .tm-glow.tm-pricing-glow {
+  display: none;
+}
+[data-theme='light'] .tm-spot::before,
+[data-theme='light'] .tm-spot::after {
+  display: none;
+}
