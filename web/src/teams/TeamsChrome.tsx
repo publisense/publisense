@@ -189,17 +189,6 @@ export function TeamsFooter({ base = '' }: { base?: string }) {
             <span className="text-lg font-bold">Publisense</span>
           </Link>
           <p className="m-0 max-w-footer-blurb text-base text-ink-secondary">Public feedback boards where users post, upvote, and hear back from your team.</p>
-          <a
-            href="https://x.com/publisensehq"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Publisense on X"
-            className="inline-flex size-8 items-center justify-center rounded-md border border-line text-ink-secondary transition-colors duration-120 hover:bg-subtle hover:text-ink"
-          >
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
-          </a>
         </div>
         {FOOTER_COLUMNS.map((col) => (
           <nav key={col.title} aria-label={`${col.title} links`} className="flex flex-col gap-3">
@@ -224,7 +213,20 @@ export function TeamsFooter({ base = '' }: { base?: string }) {
         ))}
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto w-full max-w-landing px-7 py-5 text-center text-sm text-ink-muted max-sm:px-4">© 2026 Publisense</div>
+        <div className="mx-auto flex w-full max-w-landing items-center justify-between gap-4 px-7 py-4 text-sm text-ink-muted max-sm:px-4">
+          <span>© 2026 Publisense</span>
+          <a
+            href="https://x.com/publisensehq"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Publisense on X"
+            className="inline-flex size-8 items-center justify-center rounded-md border border-line text-ink-secondary transition-colors duration-120 hover:bg-subtle hover:text-ink"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+          </a>
+        </div>
       </div>
     </footer>
   );
