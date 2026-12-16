@@ -165,7 +165,6 @@ const FOOTER_COLUMNS: Array<{ title: string; links: FooterLink[] }> = [
     links: [
       { label: 'About', to: '/about' },
       { label: 'Contact sales', to: '/contact' },
-      { label: 'X (Twitter)', href: 'https://x.com/publisensehq' },
     ],
   },
   {
@@ -177,19 +176,30 @@ const FOOTER_COLUMNS: Array<{ title: string; links: FooterLink[] }> = [
   },
 ];
 
-const FOOTER_LINK = 'text-base text-ink-secondary no-underline transition-colors duration-120 hover:text-ink';
+const FOOTER_LINK = 'whitespace-nowrap text-base text-ink-secondary no-underline transition-colors duration-120 hover:text-ink';
 
 /** The /teams footer, shared with /contact. */
 export function TeamsFooter({ base = '' }: { base?: string }) {
   return (
     <footer aria-label="Site footer" className="border-t border-line">
-      <div className="mx-auto grid w-full max-w-landing grid-cols-5 gap-8 px-7 py-10 max-md:grid-cols-2 max-sm:px-4 max-sm:py-8">
-        <div className="col-span-2 flex flex-col gap-3">
+      <div className="mx-auto grid w-full max-w-landing grid-cols-5 gap-8 px-7 py-10 max-md:grid-cols-3 max-md:gap-x-3 max-sm:px-4 max-sm:py-8">
+        <div className="col-span-2 flex flex-col items-start gap-4 max-md:col-span-3">
           <Link to="/" aria-label="Publisense home" className="flex items-center gap-2 text-ink no-underline">
             <BrandSymbol />
             <span className="text-lg font-bold">Publisense</span>
           </Link>
-          <p className="m-0 max-w-hero-lede text-base text-ink-secondary">Public feedback boards where users post, upvote, and hear back from your team.</p>
+          <p className="m-0 max-w-footer-blurb text-base text-ink-secondary">Public feedback boards where users post, upvote, and hear back from your team.</p>
+          <a
+            href="https://x.com/publisensehq"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Publisense on X"
+            className="inline-flex size-8 items-center justify-center rounded-md border border-line text-ink-secondary transition-colors duration-120 hover:bg-subtle hover:text-ink"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+          </a>
         </div>
         {FOOTER_COLUMNS.map((col) => (
           <nav key={col.title} aria-label={`${col.title} links`} className="flex flex-col gap-3">
