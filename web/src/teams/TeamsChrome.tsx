@@ -224,7 +224,7 @@ export function TeamsFooter({ base = '' }: { base?: string }) {
         ))}
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto w-full max-w-landing px-7 py-5 text-sm text-ink-muted max-sm:px-4">© 2026 Publisense</div>
+        <div className="mx-auto w-full max-w-landing px-7 py-5 text-center text-sm text-ink-muted max-sm:px-4">© 2026 Publisense</div>
       </div>
     </footer>
   );
