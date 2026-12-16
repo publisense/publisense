@@ -172,9 +172,20 @@ describe('host header validation & SSRF prevention', () => {
     expect(safeOrigin('publisense-preview-123.vercel.app')).toBe('https://publisense-preview-123.vercel.app');
     expect(safeOrigin('other-app.vercel.app')).toBe('https://publisense.app');
     mockFetch([{ slug: 'cursor', name: 'Cursor', tagline: 'AI code editor' }]);
-    await call('board', 'cursor', { 'x-forwarded-host': 'evil.vercel.app', host: 'publisense.app' });
+    await call('board', 'cursor', { 'x-forwarded-host': 'evil.vercel.app', host: 'publisense-preview-123.vercel.app' });
     const fetchedUrls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
     expect(fetchedUrls.some((u) => u === 'https://publisense-preview-123.vercel.app/index.html')).toBe(true);
+    expect(fetchedUrls.some((u) => u.includes('evil.vercel.app'))).toBe(false);
+  });
+
+  it('fetches the shell from the public site in production, never the protected deployment URL', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VERCEL_URL', 'publisense-abc123.vercel.app');
+    mockFetch([{ slug: 'cursor', name: 'Cursor', tagline: 'AI code editor' }]);
+    await call('board', 'cursor', { host: 'publisense-abc123.vercel.app' });
+    const fetchedUrls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(fetchedUrls.some((u) => u === 'https://publisense.app/index.html')).toBe(true);
+    expect(fetchedUrls.some((u) => u.includes('abc123'))).toBe(false);
   });
 
   it('accepts VERCEL_BRANCH_URL and VERCEL_PROJECT_PRODUCTION_URL and falls back to SITE on invalid env values', () => {

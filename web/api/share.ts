@@ -113,8 +113,10 @@ export function safeOrigin(host: string | null | undefined): string {
 }
 
 export default async function handler(req: Req, res: Res): Promise<void> {
-  const envHost = (process.env.VERCEL_URL ?? '').trim();
-  const origin = envHost ? safeOrigin(envHost) : safeOrigin(one(req.headers.host));
+  // Production fetches the shell from the public custom domain: the per-deployment
+  // VERCEL_URL sits behind Vercel Deployment Protection (302 to SSO), which would
+  // fail the text/html check and bounce every share link to the home page.
+  const origin = process.env.VERCEL_ENV === 'production' ? SITE : safeOrigin(one(req.headers.host));
   let html = '';
   let missing = false;
   try {
