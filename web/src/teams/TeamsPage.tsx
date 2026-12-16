@@ -696,11 +696,11 @@ const TIERS: Tier[] = [
     features: [
       { text: 'Everything in Free' },
       { text: 'Unlimited team seats' },
-      { text: 'Two-way GitHub Issues & Linear sync', soon: true },
+      { text: 'Two-way GitHub Issues & Linear sync' },
       { text: 'Slack & custom webhooks' },
-      { text: 'Custom domain & embeddable widget', soon: true },
-      { text: 'MCP access for AI agents (read & write)', soon: true },
-      { text: 'Private team notes', soon: true },
+      { text: 'Custom domain & embeddable widget' },
+      { text: 'MCP access for AI agents (read & write)' },
+      { text: 'Private team notes' },
     ],
     cta: { label: 'Request early access', kind: 'early_access', plan: 'Team' },
   },
@@ -715,7 +715,7 @@ const TIERS: Tier[] = [
       { text: 'Everything in Team' },
       { text: 'Up to 5 boards (+$25/mo per extra)' },
       { text: 'Multi-board Company Hub controls' },
-      { text: 'CSV & API exports', soon: true },
+      { text: 'CSV & API exports' },
     ],
     cta: { label: 'Request early access', kind: 'early_access', plan: 'Hub' },
   },
@@ -833,7 +833,7 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
     <div ref={glowRef} className="tm-pricing-band relative overflow-hidden">
       <div className="tm-glow tm-pricing-glow" aria-hidden="true" />
     <Section id="pricing" label="Pricing">
-      <Heading sub="Claim your board free, forever. Paid plans are in early access.">Pricing</Heading>
+      <Heading sub="Claim your board free, forever. Paid plans are in early access, and some features roll out during it.">Pricing</Heading>
       <div className="tm-reveal mb-7 flex justify-center">
         <BillingToggle value={billing} onChange={setBilling} />
       </div>
