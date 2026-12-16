@@ -1,16 +1,9 @@
 import { Link, NavLink } from 'react-router';
-import { cx } from '../lib/cx';
 import { useViewer } from '../lib/viewer';
 import { Button, Icon } from '../ui';
-import { BrandSymbol } from './BrandMark';
+import { HeaderFrame, headerNavLink } from './HeaderFrame';
 import { GuestMenu } from './GuestMenu';
 import { useAuthDialog } from './auth';
-
-const legalLink = ({ isActive }: { isActive: boolean }) =>
-  cx(
-    'text-sm no-underline transition-colors duration-120 hover:text-ink',
-    isActive ? 'font-semibold text-ink' : 'text-ink-secondary',
-  );
 
 /**
  * The website header for `chrome: 'site'` pages (shell/layout.ts), in place of
@@ -22,24 +15,23 @@ export function SiteHeader() {
   const { openAuth } = useAuthDialog();
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-glass backdrop-blur-md">
-      <div className="flex h-9 w-full items-center gap-6 px-7 max-sm:gap-3 max-sm:px-3">
-        <Link to="/" aria-label="Publisense home" className="flex items-center gap-2 text-md font-bold text-ink no-underline">
-          <BrandSymbol />
-          <span className="max-sm:hidden">Publisense</span>
-        </Link>
-        <nav aria-label="Legal links" className="flex items-center gap-4 max-sm:gap-3">
-          <NavLink to="/about" className={legalLink}>
+    <HeaderFrame
+      hideWordmarkOnMobile
+      nav={
+        <nav aria-label="Legal links" className="ml-2 flex items-center gap-1">
+          <NavLink to="/about" className={headerNavLink}>
             About
           </NavLink>
-          <NavLink to="/terms" className={legalLink}>
+          <NavLink to="/terms" className={headerNavLink}>
             Terms
           </NavLink>
-          <NavLink to="/privacy" className={legalLink}>
+          <NavLink to="/privacy" className={headerNavLink}>
             Privacy
           </NavLink>
         </nav>
-        <span className="ml-auto flex items-center gap-2">
+      }
+      end={
+        <>
           {viewer ? (
             <Link
               to="/"
@@ -57,9 +49,9 @@ export function SiteHeader() {
               <GuestMenu showLegal={false} />
             </>
           ) : null}
-        </span>
-      </div>
-    </header>
+        </>
+      }
+    />
   );
 }
 
