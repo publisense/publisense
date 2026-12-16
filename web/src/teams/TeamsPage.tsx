@@ -6,7 +6,7 @@ import type { LeadPlan } from '../api/leads';
 import { useClaim } from '../claim/ClaimDialog';
 import { cx } from '../lib/cx';
 import { usePageTitle } from '../lib/usePageTitle';
-import { LandingFooter } from '../pages/LandingPage';
+import { BrandSymbol } from '../shell/BrandMark';
 import { HeaderFrame, headerNavLink } from '../shell/HeaderFrame';
 import { useAuthDialog } from '../shell/auth';
 import { useViewer } from '../lib/viewer';
@@ -112,7 +112,7 @@ function Section({ id, children, className, label }: { id?: string; children: Re
 function Heading({ children, sub, center = true, id }: { children: ReactNode; sub?: ReactNode; center?: boolean; id?: string }) {
   return (
     <div className={cx('tm-reveal mb-8 flex flex-col gap-3 max-sm:mb-6', center && 'items-center text-center')}>
-      <h2 id={id} className="m-0 max-w-hero text-2xl font-bold text-ink">
+      <h2 id={id} className="m-0 max-w-hero text-section font-bold text-ink">
         {children}
       </h2>
       {sub ? <p className="m-0 max-w-hero-lede text-lg text-ink-secondary">{sub}</p> : null}
@@ -362,7 +362,7 @@ function AlreadyExists() {
     <Section label="Your board may already exist">
       <div className="grid grid-cols-2 items-center gap-9 rounded-lg border border-line bg-subtle p-9 max-md:grid-cols-1 max-md:p-6">
         <div className="tm-reveal flex flex-col gap-4">
-          <h2 className="m-0 text-2xl font-bold text-ink">The conversation started without you. Join it.</h2>
+          <h2 className="m-0 text-section font-bold text-ink">The conversation started without you. Join it.</h2>
           <p className="m-0 text-md text-ink-secondary">
             Publisense boards are open. Users can add any product and start posting before its team arrives. That means your board might already be
             full of real bugs, feature requests and upvotes, waiting for someone from your team to respond.
@@ -496,8 +496,10 @@ function HowItWorks() {
           </div>
         </div>
       </div>
-      <p className="tm-reveal m-0 mt-9 text-center text-lg font-semibold text-ink max-sm:mt-7">No widget to install. No forum to moderate. Just answers.</p>
-      <p className="tm-reveal m-0 mt-3 text-center text-base text-ink-secondary">Also included: private messages with the person who posted, and a Monday digest of what your users said.</p>
+      <div className="tm-reveal mx-auto mt-9 flex max-w-hero flex-col items-center gap-2 rounded-lg border border-line bg-subtle px-7 py-6 text-center max-sm:mt-7 max-sm:px-5">
+        <p className="m-0 text-xl font-bold text-ink">No widget to install. No forum to moderate. Just answers.</p>
+        <p className="m-0 text-base text-ink-secondary">Also included: private messages with the person who posted, and a Monday digest of what your users said.</p>
+      </div>
     </Section>
   );
 }
@@ -550,6 +552,8 @@ function Chips({ items, on }: { items: string[]; on?: string }) {
 
 const RANKS = ['92%', '68%', '45%', '22%'];
 
+const TICKETS = ['Does the app work offline?', 'Any plans for offline mode?', 'Offline support when?'];
+
 /** One illustration per benefit, drawn from the same pieces as the hero card. */
 const BENEFIT_PANELS: Array<() => ReactNode> = [
   () => (
@@ -572,20 +576,34 @@ const BENEFIT_PANELS: Array<() => ReactNode> = [
   ),
   () => (
     <>
-      <span className="tm-ticket" />
-      <span className="tm-ticket" />
-      <span className="tm-ticket" />
+      {TICKETS.map((t) => (
+        <span key={t} className="tm-ticket">
+          <Icon name="mail" size={14} />
+          {t}
+        </span>
+      ))}
       <Arrow />
-      <div className="flex w-full items-center justify-between gap-3 justify-self-center rounded-md border border-brand bg-card px-4 py-2 text-base font-semibold text-ink">
-        One public post
+      <div className="flex w-full items-center gap-3 rounded-md border border-brand bg-card px-4 py-2 text-base text-ink">
+        <span className="flex flex-col items-center text-xs font-bold leading-none text-ink">
+          <Icon name="arrow-up" size={12} />
+          186
+        </span>
+        <span className="flex-1 font-semibold">Offline mode for the mobile app</span>
         <span className="rounded-pill bg-brand-soft px-2 text-xs font-semibold text-brand">Planned</span>
       </div>
     </>
   ),
   () => (
     <>
-      <Notice icon="check" title="Shipped" note="To everyone who upvoted" />
-      <Notice icon="mail" title="By email" note="And in the app" dim />
+      <div className="flex items-center justify-between gap-3 rounded-md border border-line bg-card px-4 py-3 text-base">
+        <span className="font-semibold text-ink">Offline mode for the mobile app</span>
+        <span className="flex items-center gap-1 rounded-pill border border-line px-2 text-xs font-semibold text-success">
+          <Icon name="check" size={12} />
+          Shipped
+        </span>
+      </div>
+      <Notice icon="mail" title="Sent to everyone who upvoted" note="By email and in the app" />
+      <Notice icon="messages" title="Team reply attached" note="So they know what changed" dim />
     </>
   ),
   () => (
@@ -832,7 +850,7 @@ const TIERS: Tier[] = [
   {
     name: 'Enterprise',
     blurb: 'For large orgs with many products or security needs.',
-    price: { annual: { amount: 'Talk to us' }, monthly: { amount: 'Talk to us' } },
+    price: { annual: { amount: 'Custom' }, monthly: { amount: 'Custom' } },
     features: [
       { text: 'Everything in Hub' },
       { text: 'SAML/OIDC SSO, SCIM & role-based permissions' },
@@ -1043,6 +1061,79 @@ function FinalCta() {
   );
 }
 
+// ------------------------------------------------------------ footer
+
+type FooterLink = { label: string; to?: string; href?: string };
+
+const FOOTER_COLUMNS: Array<{ title: string; links: FooterLink[] }> = [
+  {
+    title: 'Product',
+    links: [
+      { label: 'How it works', href: '#how' },
+      { label: 'Pricing', href: '#pricing' },
+      { label: 'FAQ', href: '#faq' },
+      { label: 'Open Publisense', to: '/' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About', to: '/about' },
+      { label: 'Contact sales', to: '/contact' },
+      { label: 'X (Twitter)', href: 'https://x.com/publisensehq' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Terms', to: '/terms' },
+      { label: 'Privacy', to: '/privacy' },
+    ],
+  },
+];
+
+const FOOTER_LINK = 'text-base text-ink-secondary no-underline transition-colors duration-120 hover:text-ink';
+
+function TeamsFooter() {
+  return (
+    <footer aria-label="Site footer" className="border-t border-line">
+      <div className="mx-auto grid w-full max-w-landing grid-cols-5 gap-8 px-7 py-10 max-md:grid-cols-2 max-sm:px-4 max-sm:py-8">
+        <div className="col-span-2 flex flex-col gap-3">
+          <Link to="/" aria-label="Publisense home" className="flex items-center gap-2 text-ink no-underline">
+            <BrandSymbol />
+            <span className="text-lg font-bold">Publisense</span>
+          </Link>
+          <p className="m-0 max-w-hero-lede text-base text-ink-secondary">Public feedback boards where users post, upvote, and hear back from your team.</p>
+        </div>
+        {FOOTER_COLUMNS.map((col) => (
+          <nav key={col.title} aria-label={col.title} className="flex flex-col gap-3">
+            <span className="text-sm font-semibold text-ink">{col.title}</span>
+            {col.links.map((l) =>
+              l.to ? (
+                <Link key={l.label} to={l.to} className={FOOTER_LINK}>
+                  {l.label}
+                </Link>
+              ) : (
+                <a
+                  key={l.label}
+                  href={l.href}
+                  className={FOOTER_LINK}
+                  {...(l.href?.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                >
+                  {l.label}
+                </a>
+              ),
+            )}
+          </nav>
+        ))}
+      </div>
+      <div className="border-t border-line">
+        <div className="mx-auto w-full max-w-landing px-7 py-5 text-sm text-ink-muted max-sm:px-4">© 2026 Publisense</div>
+      </div>
+    </footer>
+  );
+}
+
 // ------------------------------------------------------------------ page
 
 export default function TeamsPage() {
@@ -1066,7 +1157,7 @@ export default function TeamsPage() {
         <Faq />
         <FinalCta />
       </main>
-      <LandingFooter />
+      <TeamsFooter />
     </div>
   );
 }

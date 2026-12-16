@@ -351,18 +351,24 @@
   transform: none;
 }
 .tm-ticket {
-  display: block;
-  width: 80%;
-  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 88%;
+  padding: 6px 12px;
   border-radius: var(--radius-sm);
   border: 1px dashed var(--border-strong);
   background: var(--bg-card);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.tm-ticket:nth-of-type(2) {
+  width: 80%;
+  opacity: 0.8;
 }
 .tm-ticket:nth-of-type(3) {
   width: 72%;
-}
-.tm-ticket:nth-of-type(4) {
-  width: 64%;
+  opacity: 0.6;
 }
 
 /* ----------------------------------------------------- how it works */
