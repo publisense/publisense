@@ -1,22 +1,16 @@
-import { Link, NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { useDmUnread, useMessagesEnabled, useUnreadCount } from '../api';
 import { cx } from '../lib/cx';
 import { useShortcut } from '../lib/useShortcut';
 import { useViewer } from '../lib/viewer';
 import { Button, Icon, Tooltip } from '../ui';
-import { BrandSymbol } from './BrandMark';
+import { HeaderFrame, headerNavLink } from './HeaderFrame';
 import { GuestMenu } from './GuestMenu';
 import { useNavCollapsed } from './NavRail';
 import { SearchWell } from './SearchWell';
 import { UserMenu } from './UserMenu';
 import { useAuthDialog } from './auth';
 import { routeComposerScope, useComposer } from './composer';
-
-const topNavLink = ({ isActive }: { isActive: boolean }) =>
-  cx(
-    'inline-flex h-7 items-center rounded-md px-2 text-sm font-medium whitespace-nowrap no-underline transition-colors duration-120 hover:bg-subtle hover:text-ink',
-    isActive ? 'font-semibold text-ink' : 'text-ink-secondary',
-  );
 
 /**
  * Full-width sticky TopBar seated above the main column (and optional NavRail on /admin).
@@ -43,51 +37,41 @@ export function TopBar({ showNavToggle = true, drawerOnly = false }: { showNavTo
   const showSearch = pathname !== '/search' && pathname !== '/';
 
   return (
-    <header className="sticky top-0 z-30 flex h-9 w-full shrink-0 items-center border-b border-line bg-glass px-3 backdrop-blur-md">
-      <div className="flex w-full items-center gap-3 max-sm:gap-2">
-        <span className="flex flex-1 items-center gap-1">
-          {showNavToggle ? (
-            <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="bottom" delay={0}>
-              <button
-                type="button"
-                onClick={toggle}
-                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                aria-expanded={!collapsed}
-                aria-keyshortcuts="["
-                className="grid h-8 w-gutter shrink-0 place-items-center rounded-md border-0 bg-transparent text-ink-secondary transition-colors duration-120 hover:bg-subtle hover:text-ink focus-visible:opacity-100 max-sm:hidden"
-              >
-                <Icon name="sidebar" size={18} strokeWidth={1.75} />
-              </button>
-            </Tooltip>
-          ) : null}
-          <Link
-            to="/"
-            aria-label="Publisense home"
-            className="flex h-8 shrink-0 items-center gap-2 overflow-hidden rounded-md px-1 text-ink no-underline"
-          >
-            <BrandSymbol />
-            <span className="text-lg font-bold whitespace-nowrap">Publisense</span>
-          </Link>
-          {!showNavToggle ? (
-            <nav aria-label="Primary" className="ml-2 flex items-center gap-1 max-sm:hidden">
-              <NavLink to="/feed" className={topNavLink}>
-                Feed
-              </NavLink>
-              <NavLink to="/categories" className={topNavLink}>
-                Categories
-              </NavLink>
-            </nav>
-          ) : null}
-        </span>
-
-        {showSearch ? (
-          <SearchWell
-            className="w-full min-w-0 max-w-dialog max-sm:hidden"
-            triggerClassName="h-7 text-sm"
-          />
-        ) : null}
-
-        <span className="flex flex-1 items-center justify-end gap-2 pr-1 max-sm:gap-1">
+    <HeaderFrame
+      lead={
+        showNavToggle ? (
+          <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="bottom" delay={0}>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!collapsed}
+              aria-keyshortcuts="["
+              className="grid h-8 w-gutter shrink-0 place-items-center rounded-md border-0 bg-transparent text-ink-secondary transition-colors duration-120 hover:bg-subtle hover:text-ink focus-visible:opacity-100 max-sm:hidden"
+            >
+              <Icon name="sidebar" size={18} strokeWidth={1.75} />
+            </button>
+          </Tooltip>
+        ) : null
+      }
+      nav={
+        !showNavToggle ? (
+          <nav aria-label="Primary" className="ml-2 flex items-center gap-1 max-sm:hidden">
+            <NavLink to="/feed" className={headerNavLink}>
+              Feed
+            </NavLink>
+            <NavLink to="/categories" className={headerNavLink}>
+              Categories
+            </NavLink>
+            <NavLink to="/teams" className={headerNavLink}>
+              For teams
+            </NavLink>
+          </nav>
+        ) : null
+      }
+      center={showSearch ? <SearchWell className="w-full min-w-0 max-w-dialog max-sm:hidden" triggerClassName="h-7 text-sm" /> : null}
+      end={
+        <>
           <span className="contents max-sm:hidden">
             <Button size="sm" icon="plus" aria-label="Post feedback" onClick={onPost}>
               <span className="max-lg:hidden">Post feedback</span>
@@ -109,9 +93,9 @@ export function TopBar({ showNavToggle = true, drawerOnly = false }: { showNavTo
               <GuestMenu className="max-sm:hidden" />
             </>
           ) : null}
-        </span>
-      </div>
-    </header>
+        </>
+      }
+    />
   );
 }
 

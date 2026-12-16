@@ -28,6 +28,7 @@
   --brand: #0047AB;
   --brand-hover: #003A8C;
   --brand-soft: rgba(0, 71, 171, 0.07);
+  --accent-violet: #7C3AED;               /* /teams light hero mesh only */
   --success: #047857;
   --warning: #B45309;
   --danger: #C2410C;
@@ -74,6 +75,7 @@
   --brand: #4D8DFF;
   --brand-hover: #7AAAFF;
   --brand-soft: rgba(77, 141, 255, 0.14);
+  --accent-violet: #A78BFA;
   --success: #34D399;
   --warning: #FBBF24;
   --danger: #F87171;
@@ -111,6 +113,9 @@
   --text-xl--line-height: 1.3;
   --text-2xl: 24px;
   --text-2xl--line-height: 1.2;
+  --text-section: clamp(28px, 3.2vw, 40px);
+  --text-section--line-height: 1.15;
+  --text-section--letter-spacing: -0.015em;
   --text-hero: clamp(36px, 4.6vw, 57px);
   --text-hero--line-height: 1.08;
   --text-hero--letter-spacing: -0.02em;
@@ -158,6 +163,7 @@
   --spacing-rail-top: 68px;    /* TopBar (48px) + canvas top padding (pt-5 = 20px) so RightRail never jumps on scroll */
   --spacing-rail-gap: 40px;    /* fixed feed-to-rail gutter (clears PostCard's -mx-3 hover bleed by 28px) */
   --spacing-wide: 1128px;      /* content (736) + rail-gap (40) + rail (352) so wide and feed+rail pages share identical grid edges */
+  --spacing-footer-blurb: 280px; /* /teams footer tagline measure */
   --spacing-landing: 1200px;    /* signed-out landing page max container width */
   --spacing-dialog: 440px;      /* not in §3: standard dialog width (mockup 400–460) */
   --spacing-dialog-lg: 600px;   /* not in §3: composer-size dialog (mockup 600) */
