@@ -147,6 +147,12 @@ function BoardTile({ board, hidden }: { board: Board; hidden: boolean }) {
     >
       {src ? <img src={src} alt="" loading="lazy" decoding="async" className="size-6 shrink-0 rounded-sm object-contain" /> : null}
       <span className="truncate">{board.name}</span>
+      {board.claimed_at ? (
+        <span className="flex shrink-0 text-brand" title="Claimed by its team">
+          <Icon name="check-circle" size={14} />
+          <span className="sr-only">Claimed by its team</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -175,8 +181,8 @@ function LogoWall() {
   const mid = Math.ceil(picked.length / 2);
   const rows: [Board[] | null, Board[] | null] = ready ? [picked.slice(0, mid), picked.slice(mid)] : [null, null];
   return (
-    <Section label="Boards already on Publisense" className="pt-7">
-      <Heading sub="Boards for AI coding agents, dev tools and the apps people live in.">Boards already on Publisense</Heading>
+    <Section label="Products people are already posting about" className="pt-7">
+      <Heading sub="AI coding agents, dev tools and the apps people live in. Boards are run by their teams once claimed.">Products people are already posting about</Heading>
       <div ref={ref} className="tm-reveal tm-fade-x" aria-hidden={ready ? undefined : true} aria-busy={ready ? undefined : true} data-testid="logo-wall">
         <MarqueeRow boards={rows[0]} />
         <MarqueeRow boards={rows[1]} reverse />
@@ -648,7 +654,8 @@ function Trust({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
 
 type Billing = 'annual' | 'monthly';
 
-type Feature = { text: string };
+/** `soon`: not built yet; shown with an Early access tag so the list never overpromises. */
+type Feature = { text: string; soon?: true };
 
 type Tier = {
   name: string;
@@ -689,11 +696,11 @@ const TIERS: Tier[] = [
     features: [
       { text: 'Everything in Free' },
       { text: 'Unlimited team seats' },
-      { text: 'Two-way GitHub Issues & Linear sync' },
+      { text: 'Two-way GitHub Issues & Linear sync', soon: true },
       { text: 'Slack & custom webhooks' },
-      { text: 'Custom domain & embeddable widget' },
-      { text: 'MCP access for AI agents (read & write)' },
-      { text: 'Private team notes' },
+      { text: 'Custom domain & embeddable widget', soon: true },
+      { text: 'MCP access for AI agents (read & write)', soon: true },
+      { text: 'Private team notes', soon: true },
     ],
     cta: { label: 'Request early access', kind: 'early_access', plan: 'Team' },
   },
@@ -708,7 +715,7 @@ const TIERS: Tier[] = [
       { text: 'Everything in Team' },
       { text: 'Up to 5 boards (+$25/mo per extra)' },
       { text: 'Multi-board Company Hub controls' },
-      { text: 'CSV & API exports' },
+      { text: 'CSV & API exports', soon: true },
     ],
     cta: { label: 'Request early access', kind: 'early_access', plan: 'Hub' },
   },
@@ -718,8 +725,8 @@ const TIERS: Tier[] = [
     price: { annual: { amount: 'Custom' }, monthly: { amount: 'Custom' } },
     features: [
       { text: 'Everything in Hub' },
-      { text: 'SAML/OIDC SSO, SCIM & role-based permissions' },
-      { text: 'Audit logs' },
+      { text: 'SAML/OIDC SSO, SCIM & role-based permissions', soon: true },
+      { text: 'Audit logs', soon: true },
       { text: 'Custom SLA' },
       { text: 'Security & legal review' },
       { text: 'Migration help & dedicated support' },
@@ -806,7 +813,12 @@ function TierCard({ tier, billing, index, spot }: { tier: Tier; billing: Billing
             <span className="mt-1 shrink-0 text-brand">
               <Icon name="check" size={16} />
             </span>
-            {f.text}
+            <span>
+              {f.text}
+              {f.soon ? (
+                <span className="ml-2 inline-flex rounded-pill border border-line px-2 text-xs font-medium whitespace-nowrap text-ink-muted">Early access</span>
+              ) : null}
+            </span>
           </li>
         ))}
       </ul>

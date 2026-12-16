@@ -109,7 +109,7 @@ describe('/teams marketing page', () => {
       board(21, { status: 'pending', name: 'Pending Board' }),
     ]);
     renderTeams();
-    const wall = await screen.findByRole('region', { name: 'Boards already on Publisense' });
+    const wall = await screen.findByRole('region', { name: 'Products people are already posting about' });
     const link = (await within(wall).findAllByRole('link', { name: 'Board 8' }))[0];
     expect(link?.getAttribute('href')).toBe('/b/board-8');
     expect(within(wall).queryByText('No Logo')).toBeNull();
@@ -119,7 +119,7 @@ describe('/teams marketing page', () => {
   it('logo wall keeps skeleton tiles when fewer than 6 boards have logos', async () => {
     boardsApi.fetchBoards.mockResolvedValue([board(1), board(2), board(3)]);
     renderTeams();
-    const wall = await screen.findByRole('region', { name: 'Boards already on Publisense' });
+    const wall = await screen.findByRole('region', { name: 'Products people are already posting about' });
     expect(within(wall).queryAllByRole('link')).toHaveLength(0);
     expect(within(wall).getByTestId('logo-wall').getAttribute('aria-busy')).toBe('true');
   });
