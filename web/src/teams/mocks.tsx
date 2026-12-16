@@ -22,19 +22,19 @@ function MockFrame({ title, children }: { title: string; children: ReactNode }) 
 
 export function ClaimMock() {
   return (
-    <MockFrame title="Claim Acme">
+    <MockFrame title="Claim Example app">
       <div className="flex items-center gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-md bg-subtle text-base font-bold text-ink-secondary">A</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-md bg-subtle text-base font-bold text-ink-secondary">E</span>
         <div className="min-w-0">
-          <p className="m-0 font-semibold text-ink">Acme</p>
-          <p className="m-0 text-sm text-ink-muted">acme.com</p>
+          <p className="m-0 font-semibold text-ink">Example app</p>
+          <p className="m-0 text-sm text-ink-muted">example.com</p>
         </div>
       </div>
       <div className="flex gap-2 text-sm">
         <span className="rounded-pill border border-line-strong bg-subtle px-3 py-1 font-semibold text-ink">Work email</span>
         <span className="rounded-pill border border-line px-3 py-1 text-ink-muted">DNS record</span>
       </div>
-      <div className="flex h-8 items-center rounded-md border border-line-strong px-3 text-base text-ink-secondary">you@acme.com</div>
+      <div className="flex h-8 items-center rounded-md border border-line-strong px-3 text-base text-ink-secondary">you@example.com</div>
       <div className="flex h-8 items-center justify-center rounded-md bg-brand text-base font-semibold text-on-brand">Send code</div>
       <div className="mt-auto flex items-center justify-between border-t border-line pt-3">
         <VerifiedPill />
@@ -52,7 +52,7 @@ const TRIAGE: Array<{ votes: number; title: string; type: PostType; status: Post
 
 export function TriageMock() {
   return (
-    <MockFrame title="Acme · Manage">
+    <MockFrame title="Example app · Manage">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-pill bg-brand-soft px-3 py-1 font-semibold text-brand">All</span>
         <span className="rounded-pill border border-line px-3 py-1 text-ink-secondary">Bugs</span>
@@ -80,7 +80,7 @@ export function TriageMock() {
 
 export function ShipMock() {
   return (
-    <MockFrame title="Acme · Changelog">
+    <MockFrame title="Example app · Changelog">
       <div className="flex items-center gap-3 rounded-md border border-line p-3">
         <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">Offline mode for the mobile app</span>
         <StatusPill status="shipped" />
@@ -111,12 +111,12 @@ export function SoloMock() {
     <div className="mx-auto flex w-full max-w-list flex-col gap-3 rounded-lg border border-line-strong bg-card p-4 shadow-elevated">
       <div className="mx-auto h-1 w-8 rounded-pill bg-elevated" />
       <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <span className="grid size-6 place-items-center rounded-sm bg-subtle text-xs text-ink-secondary">N</span>
-        Nimbus Notes
+        <span className="grid size-6 place-items-center rounded-sm bg-subtle text-xs text-ink-secondary">E</span>
+        Example app
       </div>
       <div className="rounded-md border border-line p-3 text-sm text-ink">Crash when uploading large files</div>
       <div className="flex items-center gap-2 rounded-pill border border-line-strong px-3 py-2 text-sm text-ink-muted">
-        Reply as Nimbus Notes
+        Reply as Example app
         <span className="ml-auto grid size-6 place-items-center rounded-pill bg-brand text-on-brand">
           <Icon name="arrow-up" size={12} />
         </span>
@@ -154,10 +154,10 @@ export function CompanyMock() {
     <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-4 shadow-elevated">
       <div className="flex items-center gap-2 text-base font-semibold text-ink">
         <Icon name="building" size={16} className="text-ink-muted" />
-        Globex
+        Example Co
         <span className="ml-auto text-sm font-normal text-ink-muted">company hub</span>
       </div>
-      {['Globex App', 'Globex API', 'Globex CLI'].map((name) => (
+      {['Example app', 'Example API', 'Example CLI'].map((name) => (
         <div key={name} className="flex items-center gap-3 rounded-md border border-line px-3 py-2 text-sm">
           <span className="grid size-6 place-items-center rounded-sm bg-subtle text-xs font-bold text-ink-secondary">{name.split(' ')[1]?.[0]}</span>
           <span className="flex-1 text-ink">{name}</span>
