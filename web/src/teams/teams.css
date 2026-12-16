@@ -579,3 +579,52 @@
   animation-duration: 24s;
   animation-direction: alternate-reverse;
 }
+
+/* ------------------------------------------- hero + pricing backdrops */
+.tm-hero-backdrop {
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 70% 35%, black 15%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 70% at 70% 35%, black 15%, transparent 75%);
+}
+.tm-glow.tm-hero-glow-a {
+  width: 44%;
+  left: auto;
+  right: -6%;
+  top: -22%;
+  opacity: 0.5;
+}
+.tm-glow.tm-hero-glow-b {
+  width: 30%;
+  left: -12%;
+  top: 8%;
+  opacity: 0.3;
+  animation-duration: 24s;
+  animation-direction: alternate-reverse;
+}
+.tm-hero .tm-grain {
+  -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent);
+  mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+.tm-pricing-band {
+  isolation: isolate;
+}
+.tm-glow.tm-pricing-glow {
+  width: 60%;
+  left: 20%;
+  top: -18%;
+  opacity: 0.4;
+  animation-duration: 28s;
+}
+@media (max-width: 639.98px) {
+  .tm-glow.tm-hero-glow-a {
+    width: 90%;
+    right: -30%;
+    top: -10%;
+  }
+  .tm-glow.tm-hero-glow-b {
+    display: none;
+  }
+  .tm-glow.tm-pricing-glow {
+    width: 120%;
+    left: -10%;
+  }
+}

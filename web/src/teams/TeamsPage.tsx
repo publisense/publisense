@@ -220,8 +220,14 @@ function TeamsNav() {
 // --------------------------------------------------------------- hero
 
 function Hero() {
+  const ref = usePauseOffscreen<HTMLElement>();
   return (
-    <section aria-labelledby="teams-hero-title" className="tm-hero overflow-hidden">
+    <section ref={ref} aria-labelledby="teams-hero-title" className="tm-hero overflow-hidden">
+      {/* Backdrop: faded grid, two slow brand glows and a little grain, as on /contact. Decorative only. */}
+      <div className="tm-contact-grid tm-hero-backdrop" aria-hidden="true" />
+      <div className="tm-glow tm-hero-glow-a" aria-hidden="true" />
+      <div className="tm-glow tm-hero-glow-b" aria-hidden="true" />
+      <div className="tm-grain" aria-hidden="true" />
       <div className="tm-hero-grid mx-auto w-full max-w-landing px-7 max-sm:px-4">
         <div className="flex flex-col items-start gap-5 text-left">
           <h1 id="teams-hero-title" className="tm-reveal m-0 text-hero font-bold text-ink">
@@ -951,7 +957,10 @@ function TierCard({ tier, billing, index, spot }: { tier: Tier; billing: Billing
 
 function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
   const [billing, setBilling] = useState<Billing>('annual');
+  const glowRef = usePauseOffscreen<HTMLDivElement>();
   return (
+    <div ref={glowRef} className="tm-pricing-band relative overflow-hidden">
+      <div className="tm-glow tm-pricing-glow" aria-hidden="true" />
     <Section id="pricing" label="Pricing">
       <Heading sub="Claim your board free, forever. Paid plans are in early access.">Pricing</Heading>
       <div className="tm-reveal mb-7 flex justify-center">
@@ -964,6 +973,7 @@ function Pricing({ spot }: { spot: ReturnType<typeof useSpotlight> }) {
       </ul>
       <p className="m-0 mt-5 text-center text-xs text-ink-muted">Prices may change before general availability.</p>
     </Section>
+    </div>
   );
 }
 
