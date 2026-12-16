@@ -1,9 +1,7 @@
-import { Link } from 'react-router';
 import { usePageTitle } from '../lib/usePageTitle';
-import { LandingFooter } from '../pages/LandingPage';
-import { BrandSymbol } from '../shell/BrandMark';
 import { Icon, type IconName } from '../ui';
 import { ContactForm } from './LeadForms';
+import { TeamsFooter, TeamsNav } from './TeamsChrome';
 import './teams.css';
 
 const TOPICS: Array<{ icon: IconName; label: string }> = [
@@ -21,17 +19,7 @@ export default function ContactPage() {
   usePageTitle('Talk to sales');
   return (
     <div className="flex min-h-dvh flex-col bg-page text-ink">
-      <header className="border-b border-line">
-        <div className="mx-auto flex h-10 w-full max-w-landing items-center gap-5 px-7 max-sm:px-4">
-          <Link to="/" aria-label="Publisense home" className="flex shrink-0 items-center gap-2 text-md font-bold text-ink no-underline">
-            <BrandSymbol />
-            <span>Publisense</span>
-          </Link>
-          <Link to="/teams" className="ml-auto text-sm text-ink-secondary no-underline hover:text-ink">
-            Publisense for teams
-          </Link>
-        </div>
-      </header>
+      <TeamsNav base="/teams" showContact={false} />
       <main id="main" tabIndex={-1} className="tm-contact relative flex-1 overflow-hidden outline-none">
         {/* Backdrop: faded grid, two slow brand glows and a little grain. Decorative only. */}
         <div className="tm-contact-grid" aria-hidden="true" />
@@ -70,7 +58,7 @@ export default function ContactPage() {
           </div>
         </section>
       </main>
-      <LandingFooter />
+      <TeamsFooter base="/teams" />
     </div>
   );
 }

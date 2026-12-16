@@ -6,15 +6,12 @@ import type { LeadPlan } from '../api/leads';
 import { useClaim } from '../claim/ClaimDialog';
 import { cx } from '../lib/cx';
 import { usePageTitle } from '../lib/usePageTitle';
-import { BrandSymbol } from '../shell/BrandMark';
-import { HeaderFrame, headerNavLink } from '../shell/HeaderFrame';
-import { useAuthDialog } from '../shell/auth';
-import { useViewer } from '../lib/viewer';
-import { Icon, IconButton, type IconName } from '../ui';
+import { Icon, type IconName } from '../ui';
 import { HeroDemo } from './HeroDemo';
 import { EarlyAccessDialog } from './LeadForms';
 import { ClaimMock, CompanyMock, ShipMock, SoloMock, StartupMock, TriageMock } from './mocks';
-import { usePauseOffscreen, useReducedMotion, useReveal, useScrolledPast, useSpotlight } from './motion';
+import { usePauseOffscreen, useReducedMotion, useReveal, useSpotlight } from './motion';
+import { BTN, SIZE, TeamsFooter, TeamsNav, type Size, type Variant } from './TeamsChrome';
 import './teams.css';
 
 /*
@@ -23,18 +20,6 @@ import './teams.css';
  */
 
 // ------------------------------------------------------------------ CTAs
-
-const BTN_BASE =
-  'tm-btn inline-flex items-center justify-center gap-2 rounded-md border font-semibold whitespace-nowrap no-underline select-none';
-const BTN = {
-  primary: `${BTN_BASE} border-transparent bg-brand text-on-brand hover:bg-brand-hover`,
-  secondary: `${BTN_BASE} border-line-strong bg-card text-ink hover:bg-subtle`,
-  ghost: `${BTN_BASE} border-transparent bg-transparent text-ink-secondary hover:bg-subtle hover:text-ink`,
-} as const;
-const SIZE = { sm: 'h-7 px-3 text-sm', md: 'h-8 px-4 text-base', lg: 'h-9 px-6 text-md' } as const;
-type Size = keyof typeof SIZE;
-
-type Variant = keyof typeof BTN;
 
 /** "Claim your board": there is no claim route, so this opens the in-app claim flow (product picker). */
 function ClaimButton({ variant = 'primary', size = 'md', children = 'Claim your board' }: { variant?: Variant; size?: Size; children?: ReactNode }) {
@@ -54,34 +39,6 @@ function FindLink({ variant = 'secondary', size = 'md', children = 'Find your pr
   return (
     <Link to="/search" className={cx(BTN[variant], SIZE[size])}>
       {children}
-    </Link>
-  );
-}
-
-/** Top-bar account action: Sign in for visitors, a way back into the app once signed in. */
-function SignInButton({ variant = 'ghost', size = 'md' }: { variant?: Variant; size?: Size }) {
-  const { viewer, ready } = useViewer();
-  const { openAuth } = useAuthDialog();
-  if (!ready) return null;
-  if (viewer) {
-    return (
-      <Link to="/" className={cx(BTN[variant], SIZE[size])}>
-        Open Publisense
-      </Link>
-    );
-  }
-  return (
-    <button type="button" onClick={() => openAuth('signin')} className={cx(BTN[variant], SIZE[size])}>
-      Sign in
-    </button>
-  );
-}
-
-/** Top-bar sales action: the Enterprise contact form. */
-function ContactSalesLink({ variant = 'primary', size = 'md' }: { variant?: Variant; size?: Size }) {
-  return (
-    <Link to="/contact" className={cx(BTN[variant], SIZE[size])}>
-      Contact sales
     </Link>
   );
 }
@@ -117,103 +74,6 @@ function Heading({ children, sub, center = true, id }: { children: ReactNode; su
       </h2>
       {sub ? <p className="m-0 max-w-hero-lede text-lg text-ink-secondary">{sub}</p> : null}
     </div>
-  );
-}
-
-// ------------------------------------------------------------ nav
-
-const NAV_LINKS: Array<{ href: string; label: string }> = [
-  { href: '#how', label: 'How it works' },
-  { href: '#pricing', label: 'Pricing' },
-  { href: '#faq', label: 'FAQ' },
-];
-
-function TeamsNav() {
-  const scrolled = useScrolledPast(20);
-  const [open, setOpen] = useState(false);
-  const menuId = useId();
-  const link = headerNavLink({ isActive: false });
-
-  // Close on Escape, and when the screen grows past the mobile layout.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    const mq = window.matchMedia('(min-width: 720px)');
-    const onMq = () => mq.matches && setOpen(false);
-    window.addEventListener('keydown', onKey);
-    mq.addEventListener('change', onMq);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      mq.removeEventListener('change', onMq);
-    };
-  }, [open]);
-
-  return (
-    <>
-      {open ? (
-        <button
-          type="button"
-          aria-label="Close menu"
-          tabIndex={-1}
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-20 animate-fade-in border-0 bg-overlay md:hidden"
-        />
-      ) : null}
-      {/* Sticky wrapper so the mobile menu always hangs right under the bar. */}
-      <div className="sticky top-0 z-30">
-        <HeaderFrame
-          glass={scrolled || open}
-          nav={
-            <nav aria-label="On this page" className="ml-2 flex items-center gap-1 max-md:hidden">
-              {NAV_LINKS.map((l) => (
-                <a key={l.href} href={l.href} className={link}>
-                  {l.label}
-                </a>
-              ))}
-            </nav>
-          }
-          end={
-            <>
-              <span className="flex items-center gap-2 max-md:hidden">
-                <SignInButton size="sm" />
-                <ContactSalesLink size="sm" />
-              </span>
-              <span className="hidden max-md:inline-flex">
-                <IconButton
-                  icon={open ? 'close' : 'menu'}
-                  label={open ? 'Close menu' : 'Open menu'}
-                  aria-expanded={open}
-                  aria-controls={menuId}
-                  onClick={() => setOpen((o) => !o)}
-                />
-              </span>
-            </>
-          }
-        />
-        {open ? (
-          <nav
-            id={menuId}
-            aria-label="Menu"
-            className="absolute inset-x-0 top-full flex animate-fade-in flex-col gap-1 border-b border-line bg-page px-3 pt-2 pb-4 shadow-overlay md:hidden"
-          >
-            {NAV_LINKS.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                className="flex h-row items-center rounded-md px-3 text-md font-medium text-ink no-underline hover:bg-subtle"
-              >
-                {l.label}
-              </a>
-            ))}
-            <span className="tm-menu-ctas mt-2 grid gap-2 border-t border-line px-1 pt-4" onClick={() => setOpen(false)}>
-              <ContactSalesLink />
-              <SignInButton variant="secondary" />
-            </span>
-          </nav>
-        ) : null}
-      </div>
-    </>
   );
 }
 
@@ -1072,77 +932,6 @@ function FinalCta() {
 }
 
 // ------------------------------------------------------------ footer
-
-type FooterLink = { label: string; to?: string; href?: string };
-
-const FOOTER_COLUMNS: Array<{ title: string; links: FooterLink[] }> = [
-  {
-    title: 'Product',
-    links: [
-      { label: 'How it works', href: '#how' },
-      { label: 'Pricing', href: '#pricing' },
-      { label: 'FAQ', href: '#faq' },
-      { label: 'Open Publisense', to: '/' },
-    ],
-  },
-  {
-    title: 'Company',
-    links: [
-      { label: 'About', to: '/about' },
-      { label: 'Contact sales', to: '/contact' },
-      { label: 'X (Twitter)', href: 'https://x.com/publisensehq' },
-    ],
-  },
-  {
-    title: 'Legal',
-    links: [
-      { label: 'Terms', to: '/terms' },
-      { label: 'Privacy', to: '/privacy' },
-    ],
-  },
-];
-
-const FOOTER_LINK = 'text-base text-ink-secondary no-underline transition-colors duration-120 hover:text-ink';
-
-function TeamsFooter() {
-  return (
-    <footer aria-label="Site footer" className="border-t border-line">
-      <div className="mx-auto grid w-full max-w-landing grid-cols-5 gap-8 px-7 py-10 max-md:grid-cols-2 max-sm:px-4 max-sm:py-8">
-        <div className="col-span-2 flex flex-col gap-3">
-          <Link to="/" aria-label="Publisense home" className="flex items-center gap-2 text-ink no-underline">
-            <BrandSymbol />
-            <span className="text-lg font-bold">Publisense</span>
-          </Link>
-          <p className="m-0 max-w-hero-lede text-base text-ink-secondary">Public feedback boards where users post, upvote, and hear back from your team.</p>
-        </div>
-        {FOOTER_COLUMNS.map((col) => (
-          <nav key={col.title} aria-label={col.title} className="flex flex-col gap-3">
-            <span className="text-sm font-semibold text-ink">{col.title}</span>
-            {col.links.map((l) =>
-              l.to ? (
-                <Link key={l.label} to={l.to} className={FOOTER_LINK}>
-                  {l.label}
-                </Link>
-              ) : (
-                <a
-                  key={l.label}
-                  href={l.href}
-                  className={FOOTER_LINK}
-                  {...(l.href?.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
-                  {l.label}
-                </a>
-              ),
-            )}
-          </nav>
-        ))}
-      </div>
-      <div className="border-t border-line">
-        <div className="mx-auto w-full max-w-landing px-7 py-5 text-sm text-ink-muted max-sm:px-4">© 2026 Publisense</div>
-      </div>
-    </footer>
-  );
-}
 
 // ------------------------------------------------------------------ page
 
