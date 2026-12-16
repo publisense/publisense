@@ -191,7 +191,7 @@ export function TeamsFooter({ base = '' }: { base?: string }) {
           <p className="m-0 max-w-footer-blurb text-base text-ink-secondary">Public feedback boards where users post, upvote, and hear back from your team.</p>
         </div>
         {/* Link columns hug the right edge, so the last one lines up with the X icon below. */}
-        <div className="flex gap-10 max-md:justify-between max-md:gap-3">
+        <div className="flex basis-3/5 justify-between gap-10 max-lg:basis-2/3 max-md:basis-auto max-md:gap-3">
         {FOOTER_COLUMNS.map((col) => (
           <nav key={col.title} aria-label={`${col.title} links`} className="flex flex-col gap-3">
             <span className="text-sm font-semibold text-ink">{col.title}</span>
