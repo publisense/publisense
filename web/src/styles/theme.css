@@ -28,6 +28,7 @@
   --brand: #0047AB;
   --brand-hover: #003A8C;
   --brand-soft: rgba(0, 71, 171, 0.07);
+  --accent-violet: #7C3AED;               /* /teams light hero mesh only */
   --success: #047857;
   --warning: #B45309;
   --danger: #C2410C;
@@ -74,6 +75,7 @@
   --brand: #4D8DFF;
   --brand-hover: #7AAAFF;
   --brand-soft: rgba(77, 141, 255, 0.14);
+  --accent-violet: #A78BFA;
   --success: #34D399;
   --warning: #FBBF24;
   --danger: #F87171;
