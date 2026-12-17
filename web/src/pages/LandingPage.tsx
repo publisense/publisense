@@ -1,66 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useMemo } from 'react';
+import { Link } from 'react-router';
 import { isLive, logoSrc, useBoards, useHubs, useTrending } from '../api';
-import { CategoriesSection, CompaniesSection, ForTeamsSection, HowItWorksSection, JustShippedSection, TopPostsBand, TrendingProductsSection } from '../home/HomeSections';
+import {
+  CategoriesSection,
+  CompaniesSection,
+  ForTeamsSection,
+  HomeLoadError,
+  HomeSkeleton,
+  HowItWorksSection,
+  JustShippedSection,
+  TopPostsBand,
+  TrendingProductsSection,
+} from '../home/HomeSections';
 import { HeroSearch } from '../home/HeroSearch';
 import { companyHubs, eyebrowLabel, popularBoards, rankTrendingProducts } from '../home/homeData';
 import { HOME_TITLE, usePageTitle } from '../lib/usePageTitle';
 import { useViewer } from '../lib/viewer';
-import { LoadError } from '../posts/PostList';
 import { BrandSymbol } from '../shell/BrandMark';
-import { SearchWell } from '../shell/SearchWell';
-import { useAuthDialog } from '../shell/auth';
-import { BoardAvatar, Button, SkeletonBlock } from '../ui';
-
-/**
- * Signed-out Landing Header: sticky brand mark, scroll-revealed compact search
- * trigger, and Sign in. No Explore link (this surface IS discovery).
- */
-export function LandingHeader() {
-  const { openAuth } = useAuthDialog();
-  const { pathname } = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    setScrolled(false);
-    if (typeof IntersectionObserver !== 'function') return;
-    const target = document.getElementById('hero-search-anchor');
-    if (!target) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setScrolled(!entry.isIntersecting);
-      },
-      { rootMargin: '-54px 0px 0px 0px', threshold: 0 },
-    );
-    io.observe(target);
-    return () => io.disconnect();
-  }, [pathname]);
-
-  return (
-    <header className="sticky top-0 z-20 border-b border-line bg-glass backdrop-blur-md">
-      <div className="mx-auto flex h-9 w-full max-w-landing items-center gap-4 px-7 max-sm:gap-2 max-sm:px-3">
-        <Link to="/" aria-label="Publisense home" className="flex shrink-0 items-center gap-2 text-md font-bold text-ink no-underline">
-          <BrandSymbol />
-          <span>Publisense</span>
-        </Link>
-        <div className="flex min-w-0 flex-1 justify-center max-md:hidden">
-          {scrolled ? (
-            <SearchWell
-              className="max-w-dialog"
-              triggerClassName="h-7 rounded-pill text-sm"
-            />
-          ) : null}
-        </div>
-        <span className="ml-auto flex shrink-0 items-center gap-2">
-          <Button size="sm" onClick={() => openAuth('signin')}>
-            Sign in
-          </Button>
-        </span>
-      </div>
-    </header>
-  );
-}
+import { BoardAvatar } from '../ui';
 
 /**
  * Footer under app pages without a right rail. Signed out it is the site footer from the
@@ -218,32 +175,15 @@ export function LandingPage() {
       </section>
 
       {boards.isPending || hubs.isPending ? (
-        <div className="py-9" aria-busy="true">
-          <SkeletonBlock className="mb-6 h-4 w-1/4" />
-          <div className="flex gap-4 overflow-hidden">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex w-board-card shrink-0 flex-col gap-3 rounded-lg border border-line bg-card p-5">
-                <div className="flex items-center gap-3">
-                  <SkeletonBlock className="size-8 rounded-md" />
-                  <SkeletonBlock className="h-3 w-1/2" />
-                </div>
-                <SkeletonBlock className="h-3 w-3/4" />
-                <SkeletonBlock className="h-3 w-1/3" />
-              </div>
-            ))}
-          </div>
-        </div>
+        <HomeSkeleton />
       ) : boards.isError || hubs.isError ? (
-        <div className="py-9">
-          <LoadError
-            title="We couldn’t load the products"
-            onRetry={() => {
-              void boards.refetch();
-              void hubs.refetch();
-            }}
-            retrying={boards.isRefetching || hubs.isRefetching}
-          />
-        </div>
+        <HomeLoadError
+          onRetry={() => {
+            void boards.refetch();
+            void hubs.refetch();
+          }}
+          retrying={boards.isRefetching || hubs.isRefetching}
+        />
       ) : (
         <TrendingProductsSection trending={trending} />
       )}

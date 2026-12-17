@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ShippedItem } from '../api/home';
+import type { ShippedItem } from '../api/posts';
 import {
   boardStats,
-  categoryTiles,
   companyHubs,
   EDITORS_PICK,
   eyebrowLabel,
@@ -16,7 +15,7 @@ import {
   rankWantedPosts,
   topPostTabs,
 } from '../home/homeData';
-import { compactCount } from '../api/boards';
+import { compactCount, summarizeCategories } from '../api/boards';
 import { CURSOR, FIGJAM, FIGMA, FIGMA_HUB, makeBoard, makeSummary, SUPABASE } from './boardFixtures';
 
 const NOW = new Date('2026-12-17T12:00:00Z');
@@ -140,7 +139,7 @@ describe('rail, shipped, categories and companies', () => {
   });
 
   it('counts live boards per category, biggest first, and leaves empty ones out', () => {
-    const tiles = categoryTiles([CURSOR, SUPABASE, FIGMA, FIGJAM, makeBoard({ id: 'x', category: 'travel', status: 'pending' })]);
+    const tiles = summarizeCategories([CURSOR, SUPABASE, FIGMA, FIGJAM, makeBoard({ id: 'x', category: 'travel', status: 'pending' })], { order: 'size' });
     expect(tiles.map((t) => [t.category, t.count])).toEqual([
       ['design', 2],
       ['code', 1],

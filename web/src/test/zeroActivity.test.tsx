@@ -21,7 +21,10 @@ const boardsApi = vi.hoisted(() => ({
 }));
 const postsApi = vi.hoisted(() => ({
   fetchWanted: vi.fn(),
-  fetchPopularByStatus: vi.fn(),
+  fetchHomePosts: vi.fn(),
+  fetchJustShipped: vi.fn(),
+  fetchTopPostsOn: vi.fn(),
+  fetchPostSummary: vi.fn(),
 }));
 vi.mock('../api/boards', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/boards')>()), ...boardsApi }));
 vi.mock('../api/posts', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/posts')>()), ...postsApi }));
@@ -38,7 +41,10 @@ beforeEach(() => {
   boardsApi.fetchTrending.mockResolvedValue([]);
   boardsApi.fetchFollowedScopes.mockResolvedValue(new Set());
   postsApi.fetchWanted.mockResolvedValue([]);
-  postsApi.fetchPopularByStatus.mockResolvedValue([]);
+  postsApi.fetchHomePosts.mockResolvedValue([]);
+  postsApi.fetchJustShipped.mockResolvedValue([]);
+  postsApi.fetchTopPostsOn.mockResolvedValue([]);
+  postsApi.fetchPostSummary.mockResolvedValue(null);
 });
 
 describe('right rail boards card', () => {
@@ -106,15 +112,14 @@ describe('discovery home while quiet', () => {
       { path, viewer: TEST_VIEWER },
     );
 
-  it('has no Trending section, summarises categories without product counts, and hides Popular posts when empty', async () => {
+  it('has no Trending section, counts products per category without zero counters, and hides Top posts when empty', async () => {
     renderHome();
     const cats = await screen.findByRole('list', { name: 'Categories' });
-    expect(screen.queryByRole('heading', { name: /Trending/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /Trending|Popular products/ })).toBeNull();
     expect(within(cats).getByText('Code editors')).toBeTruthy();
-    expect(cats.textContent).not.toMatch(/\b\d+\s+products?\b/);
-    expect(within(cats).getByText('Linear, Notion')).toBeTruthy();
+    expect(within(cats).getByText('2 products')).toBeTruthy();
     expect(cats.textContent).not.toMatch(/\b0 (posts|followers)\b/);
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Top feedback' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Top posts' })).toBeNull());
     expect(screen.queryByText(/No .* posts yet/)).toBeNull();
   });
 
@@ -126,10 +131,10 @@ describe('discovery home while quiet', () => {
     expect(within(results).getByText('Added 2d ago')).toBeTruthy();
   });
 
-  it('hides zero vote numbers in Popular posts and shows counts once upvoted', async () => {
-    postsApi.fetchPopularByStatus.mockResolvedValue([
-      { ...makeSummary({ title: 'Offline mode', status: 'under_review', vote_count: 0 }), has_official_reply: false, voted: false, following: false },
-      { ...makeSummary({ title: 'Keyboard nav', status: 'under_review', vote_count: 4 }), has_official_reply: false, voted: false, following: false },
+  it('hides zero vote numbers in Top posts and shows counts once upvoted', async () => {
+    postsApi.fetchHomePosts.mockResolvedValue([
+      { ...makeSummary({ id: 'z1', title: 'Offline mode', status: 'under_review', vote_count: 0 }), voted: false, following: false },
+      { ...makeSummary({ id: 'z2', title: 'Keyboard nav', status: 'under_review', vote_count: 4 }), voted: false, following: false },
     ]);
     renderHome();
     expect(await screen.findByText('Offline mode')).toBeTruthy();
@@ -169,12 +174,18 @@ describe('claim line', () => {
 });
 
 describe('cards at zero', () => {
-  it('board card stretches full height and shows post counts without follower counts', () => {
-    renderWith(<BoardCard board={FIGMA} />);
+  it('board card stretches full height and leaves zero counts out', () => {
+    renderWith(<BoardCard board={{ ...FIGMA, follower_count: 0 }} />);
     const card = screen.getByRole('article');
     expect(card.className).toContain('h-full');
-    expect(screen.getByText('posts', { exact: false }).textContent).toContain('5');
+    expect(screen.getByText('5 posts')).toBeTruthy();
     expect(screen.queryByText(/follower/)).toBeNull();
+  });
+
+  it('a quiet board says when it was added instead of zero counters', () => {
+    renderWith(<BoardCard board={{ ...QUIET_OLD, created_at: ago(3) }} />);
+    expect(screen.getByText('Added 3d ago')).toBeTruthy();
+    expect(screen.queryByText(/\b0 (posts|followers)\b/)).toBeNull();
   });
 
   it('a big board keeps its counts without an "Added" line', () => {

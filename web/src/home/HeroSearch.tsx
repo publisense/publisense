@@ -15,6 +15,7 @@ import {
   type Hub,
 } from '../api';
 import { cx } from '../lib/cx';
+import { stepActive } from '../lib/listbox';
 import { useDebounced } from '../lib/useDebounced';
 import { useAddProduct } from '../products/AddProductDialog';
 import { BoardAvatar, Icon } from '../ui';
@@ -28,8 +29,10 @@ import { highlightParts, popularBoards } from './homeData';
  * and, when no product matches, "Can't find it? Add “q” as a product". Up/Down move,
  * Enter picks (or searches), Escape closes.
  *
- * Products are matched on the client against the catalogue already loaded for the
- * page; posts come from the same full-text search the search page uses.
+ * It shares its matching with the search palette (shell/SearchWell): products are
+ * ranked by the same matchCatalogue the palette's useSearch runs (here on the client,
+ * against the catalogue already loaded, so they show without waiting), posts come from
+ * that same useSearch, and arrow keys move through options with the same stepActive.
  */
 const MAX_PRODUCTS = 3;
 const MAX_POSTS = 3;
@@ -207,14 +210,11 @@ export function HeroSearch({ boards, hubs }: { boards: Board[]; hubs: Hub[] }) {
   const optionId = (key: string) => `${id}-opt-${key.replace(/[^a-zA-Z0-9-]/g, '_')}`;
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) setOpen(true);
-      setActive((i) => (options.length === 0 ? -1 : (i + 1) % options.length));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!open) setOpen(true);
-      setActive((i) => (options.length === 0 ? -1 : i <= 0 ? options.length - 1 : i - 1));
+      const d = e.key === 'ArrowDown' ? 1 : -1;
+      setActive((i) => stepActive(i, d, options.length));
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const opt = shown && active >= 0 ? options[active] : undefined;

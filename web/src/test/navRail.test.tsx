@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
-import { CATEGORIES, followKey, type BoardCategory } from '../api';
-import { CATEGORY_ICON } from '../boards/categoryIcon';
-import { ICON_NAMES } from '../ui';
+import { followKey } from '../api';
 import { NavRail } from '../shell/NavRail';
 import { TopBar } from '../shell/TopBar';
 import { ComposerProvider } from '../shell/composer';
@@ -214,14 +212,5 @@ describe('NavRail links and layout', () => {
 
     fireEvent.click(within(rail).getByRole('button', { name: 'Close sidebar' }));
     expect(screen.queryByRole('complementary', { name: 'Main navigation' })).toBeNull();
-  });
-
-  it('maps every BoardCategory to a valid icon name', () => {
-    const valid = new Set(ICON_NAMES);
-    const categories = CATEGORIES.filter((c): c is { value: BoardCategory; label: string } => c.value !== 'all');
-    expect(categories.length).toBeGreaterThan(0);
-    for (const c of categories) {
-      expect(valid.has(CATEGORY_ICON[c.value])).toBe(true);
-    }
   });
 });

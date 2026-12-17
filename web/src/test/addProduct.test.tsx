@@ -48,7 +48,10 @@ const postsApi = vi.hoisted(() => ({
   fetchPostList: vi.fn(),
   fetchRoadmap: vi.fn(),
   fetchChangelog: vi.fn(),
-  fetchPopularByStatus: vi.fn(),
+  fetchHomePosts: vi.fn(),
+  fetchJustShipped: vi.fn(),
+  fetchTopPostsOn: vi.fn(),
+  fetchPostSummary: vi.fn(),
   fetchWanted: vi.fn(),
   fetchSimilar: vi.fn(),
   createPost: vi.fn(),
@@ -149,7 +152,10 @@ beforeEach(() => {
   postsApi.fetchPostList.mockResolvedValue({ items: [], next: null });
   postsApi.fetchRoadmap.mockResolvedValue({ under_review: [], planned: [], in_progress: [], shipped: [] });
   postsApi.fetchChangelog.mockResolvedValue([]);
-  postsApi.fetchPopularByStatus.mockResolvedValue([]);
+  postsApi.fetchHomePosts.mockResolvedValue([]);
+  postsApi.fetchJustShipped.mockResolvedValue([]);
+  postsApi.fetchTopPostsOn.mockResolvedValue([]);
+  postsApi.fetchPostSummary.mockResolvedValue(null);
   postsApi.fetchWanted.mockResolvedValue([]);
   postsApi.fetchSimilar.mockResolvedValue([]);
   modApi.fetchIsPlatformAdmin.mockResolvedValue(true);
@@ -460,10 +466,11 @@ describe('pending boards', () => {
     renderApp('/home');
     const cats = await screen.findByRole('list', { name: 'Categories' });
     expect(within(cats).getByText('Code editors')).toBeTruthy();
-    expect(within(cats).getByText('Cursor')).toBeTruthy();
-    expect(within(cats).queryByText('Acme Notes')).toBeNull();
-    expect(within(cats).queryByText('Beta')).toBeNull();
+    expect(within(cats).getByRole('link', { name: /Code editors/ }).textContent).toContain('1 product');
     expect(within(cats).queryByText('Productivity')).toBeNull();
+    // Nowhere on Home, not just the category cards.
+    expect(screen.queryByText('Acme Notes')).toBeNull();
+    expect(screen.queryByText('Beta')).toBeNull();
     expect(screen.getByText(/Can’t find a product you use\?/)).toBeTruthy();
   });
 });

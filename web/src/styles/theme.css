@@ -162,14 +162,14 @@
   --spacing-row: 38px;
   --spacing-content: 736px;
   --spacing-feed: 752px;       /* top-bar reading column: 752 + gap-10 (64) + rail (320) = 1136 inner inside max-w-landing */
-  --spacing-hero: 890px;       /* signed-out landing hero headline measure */
-  --spacing-hero-lede: 620px;  /* signed-out landing hero subhead measure */
-  --spacing-hero-search: 630px; /* elevated hero search bar max width */
+  --spacing-hero: 890px;       /* /teams headline measure */
+  --spacing-hero-lede: 620px;  /* /teams and /contact subhead measure */
+  --spacing-hero-search: 630px; /* /contact column width */
   --spacing-home-hero: 780px;  /* signed-out Home hero headline measure (mockup .x-hero h1) */
   --spacing-home-lede: 520px;  /* signed-out Home hero subline measure (mockup .x-hero__sub) */
   --spacing-home-search: 600px; /* signed-out Home hero search max width (mockup .x-search) */
-  --spacing-hero-bar: 56px;    /* elevated hero search bar height */
-  --spacing-hero-btn: 40px;    /* embedded hero search button height */
+  --spacing-hero-bar: 56px;    /* Home hero search bar height */
+  --spacing-hero-btn: 40px;    /* Home hero search button height */
   --spacing-rail: 352px;
   --spacing-rail-top: 68px;    /* TopBar (48px) + canvas top padding (pt-5 = 20px) so RightRail never jumps on scroll */
   --spacing-rail-gap: 40px;    /* fixed feed-to-rail gutter (clears PostCard's -mx-3 hover bleed by 28px) */

@@ -1,4 +1,4 @@
-import { CATEGORIES, diversifyByBoard, isLive, isProductFamily, type Board, type BoardCategory, type Hub, type PostSummary, type ShippedItem } from '../api';
+import { diversifyByBoard, isLive, isProductFamily, type Board, type Hub, type PostSummary, type ShippedItem } from '../api';
 
 /*
  * Ranking and empty-state rules for the signed-out Home (approved mockup, Dec 2026).
@@ -14,7 +14,7 @@ const DAY = 86400_000;
 // ------------------------------------------------------------------ hero
 
 /** Show the live board count in the hero eyebrow only once it is worth saying. */
-export const EYEBROW_MIN_BOARDS = 100;
+const EYEBROW_MIN_BOARDS = 100;
 
 /** "Now with 170+ product boards", rounded down to the ten; null below the threshold (the eyebrow hides). */
 export function eyebrowLabel(liveBoards: number, min = EYEBROW_MIN_BOARDS): string | null {
@@ -60,7 +60,7 @@ export function highlightParts(text: string, q: string): Array<{ text: string; m
 // ------------------------------------------------------------------ trending products
 
 /** Below this many boards the scroller reads as empty, so the section hides. */
-export const TRENDING_MIN_BOARDS = 4;
+const TRENDING_MIN_BOARDS = 4;
 
 export interface TrendingProducts {
   /** True when at least one board had posts in the last 7 days; the title says "this week" only then. */
@@ -101,9 +101,9 @@ export function boardStats(b: Pick<Board, 'post_count' | 'follower_count'>, comp
 
 export type TopTab = 'trending' | 'new' | 'wanted';
 
-export const TOP_POSTS_LIMIT = 6;
+const TOP_POSTS_LIMIT = 6;
 /** Engagement older than this does not count towards Trending. */
-export const TRENDING_WINDOW_DAYS = 14;
+const TRENDING_WINDOW_DAYS = 14;
 
 const engagement = (p: Pick<PostSummary, 'vote_count' | 'reply_count'>) => p.vote_count + 2 * p.reply_count;
 
@@ -173,7 +173,7 @@ export const EDITORS_PICK: { postId: string; title: string; note: string } | nul
 // ------------------------------------------------------------------ just shipped
 
 /** Shipped within 30 days, else within 90; nothing in 90 days and the section hides. */
-export const SHIPPED_WINDOWS = [30, 90] as const;
+const SHIPPED_WINDOWS = [30, 90] as const;
 
 export function pickJustShipped(items: ShippedItem[], now: Date = new Date(), limit = 3): { days: number; items: ShippedItem[] } | null {
   for (const days of SHIPPED_WINDOWS) {
@@ -182,38 +182,6 @@ export function pickJustShipped(items: ShippedItem[], now: Date = new Date(), li
     if (within.length > 0) return { days, items: within.slice(0, limit) };
   }
   return null;
-}
-
-// ------------------------------------------------------------------ categories
-
-export interface CategoryTile {
-  category: BoardCategory;
-  label: string;
-  count: number;
-  /** Up to three boards to show as logos: most posted on, then most followed. */
-  top: Board[];
-  boardIds: string[];
-}
-
-/** Categories with at least one live board, biggest first (canonical order breaks ties). Empty categories are left out. */
-export function categoryTiles(boards: Board[]): CategoryTile[] {
-  const grouped = new Map<BoardCategory, Board[]>();
-  for (const b of boards) {
-    if (!isLive(b) || !b.category) continue;
-    const list = grouped.get(b.category);
-    if (list) list.push(b);
-    else grouped.set(b.category, [b]);
-  }
-  const order = CATEGORIES.map((c) => c.value);
-  const out: CategoryTile[] = [];
-  for (const c of CATEGORIES) {
-    if (c.value === 'all') continue;
-    const list = grouped.get(c.value);
-    if (!list || list.length === 0) continue;
-    const top = [...list].sort((a, b) => b.post_count - a.post_count || b.follower_count - a.follower_count || a.name.localeCompare(b.name));
-    out.push({ category: c.value, label: c.label, count: list.length, top: top.slice(0, 3), boardIds: list.map((b) => b.id) });
-  }
-  return out.sort((a, b) => b.count - a.count || order.indexOf(a.category) - order.indexOf(b.category));
 }
 
 // ------------------------------------------------------------------ companies

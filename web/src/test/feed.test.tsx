@@ -13,7 +13,7 @@ import { BOARD, makePost, SUPA } from './postFixtures';
 // Mock the api layer's network calls; keep its pure helpers real.
 const api = vi.hoisted(() => ({
   fetchFeed: vi.fn(),
-  fetchPopularByStatus: vi.fn(),
+  fetchWanted: vi.fn(),
   setVote: vi.fn(),
   setPostFollow: vi.fn(),
 }));
@@ -23,15 +23,14 @@ const boardsApi = vi.hoisted(() => ({
   fetchTrending: vi.fn(),
   fetchFollowedScopes: vi.fn(),
 }));
-vi.mock('../api/posts', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/posts')>()), ...api }));
-vi.mock('../api/boards', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/boards')>()), ...boardsApi }));
 const homeApi = vi.hoisted(() => ({
   fetchHomePosts: vi.fn(),
   fetchJustShipped: vi.fn(),
   fetchTopPostsOn: vi.fn(),
   fetchPostSummary: vi.fn(),
 }));
-vi.mock('../api/home', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/home')>()), ...homeApi }));
+vi.mock('../api/posts', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/posts')>()), ...api, ...homeApi }));
+vi.mock('../api/boards', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/boards')>()), ...boardsApi }));
 
 const page = (items: Post[], next: number | null = null): FeedPage => ({ items, next });
 
@@ -63,7 +62,7 @@ const deferred = <T,>() => {
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
-  api.fetchPopularByStatus.mockResolvedValue([]);
+  api.fetchWanted.mockResolvedValue([]);
   homeApi.fetchHomePosts.mockResolvedValue([]);
   homeApi.fetchJustShipped.mockResolvedValue([]);
   homeApi.fetchTopPostsOn.mockResolvedValue([]);
@@ -237,6 +236,18 @@ describe('voting', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Upvote, 5 votes/ }));
     expect(await screen.findByText(/Sign in to upvote/)).toBeTruthy();
     expect(api.setVote).not.toHaveBeenCalled();
+  });
+
+  it('signed in, upvoting on Home Top posts writes as the viewer and patches the row in place', async () => {
+    homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ id: 'home-1', vote_count: 5, voted: false, following: false } as never)]);
+    api.setVote.mockResolvedValue(undefined);
+    renderApp({ signedIn: true, path: '/' });
+    const btn = await screen.findByRole('button', { name: 'Upvote, 5 votes' });
+    expect(homeApi.fetchHomePosts).toHaveBeenCalledWith(60, TEST_VIEWER.id);
+    fireEvent.click(btn);
+    const on = await screen.findByRole('button', { name: 'Remove upvote, 6 votes' });
+    expect(on.getAttribute('aria-pressed')).toBe('true');
+    expect(api.setVote).toHaveBeenCalledWith('home-1', TEST_VIEWER.id, true);
   });
 
   it('updates the count at once and keeps it when the write lands', async () => {

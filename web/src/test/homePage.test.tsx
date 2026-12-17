@@ -31,8 +31,7 @@ const homeApi = vi.hoisted(() => ({
   fetchPostSummary: vi.fn(),
 }));
 vi.mock('../api/boards', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/boards')>()), ...boardsApi }));
-vi.mock('../api/posts', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/posts')>()), ...postsApi }));
-vi.mock('../api/home', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/home')>()), ...homeApi }));
+vi.mock('../api/posts', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/posts')>()), ...postsApi, ...homeApi }));
 
 function manyBoards(n: number): Board[] {
   return Array.from({ length: n }, (_, i) =>

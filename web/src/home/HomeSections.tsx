@@ -1,13 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
-  CATEGORIES,
+  ago,
   compactCount,
+  followKey,
+  isLive,
   diversifyByBoard,
   formatDate,
   logoSrc,
   plural,
   shortAge,
+  summarizeCategories,
   useHomePosts,
   useJustShipped,
   usePostSummary,
@@ -15,18 +18,19 @@ import {
   useVote,
   useWanted,
   type Board,
+  type CategorySummary,
   type Hub,
   type PostSummary,
   type ShippedItem,
 } from '../api';
-import { FollowScopeButton } from '../boards/parts';
+import { BoardCard, CategoryCard, FollowScopeButton, Section, SeeAll } from '../boards/parts';
 import { useClaim } from '../claim/ClaimDialog';
 import { cx } from '../lib/cx';
+import { useViewer } from '../lib/viewer';
+import { LoadError } from '../posts/PostList';
 import { useAuthDialog, useRequireAuth } from '../shell/auth';
-import { BoardAvatar, Button, Icon, SkeletonBlock, StatusPill, TabPanel, Tabs, TeamPill, TYPE_META, useToast, type IconName } from '../ui';
+import { BoardAvatar, Button, HubAvatar, Icon, SkeletonBlock, StatusPill, TabPanel, Tabs, TeamPill, TYPE_META, useToast, type IconName } from '../ui';
 import {
-  boardStats,
-  categoryTiles,
   EDITORS_PICK,
   newestBoards,
   pickJustShipped,
@@ -34,13 +38,13 @@ import {
   rankTrendingPosts,
   rankWantedPosts,
   topPostTabs,
-  type CategoryTile,
   type TopTab,
   type TrendingProducts,
 } from './homeData';
 
 /*
- * Sections of the signed-out Home, in the mockup's order. Each one decides from
+ * Sections of Home, in the mockup's order. Signed out shows them all (pages/LandingPage);
+ * signed in leaves out the pitch sections (pages/HomePage). Each one decides from
  * real data whether it shows (home/homeData.ts) and renders nothing when it has
  * nothing honest to say. Hairline borders, no shadows, cobalt for actions only,
  * green only on Shipped.
@@ -48,46 +52,116 @@ import {
 
 const CARD = 'rounded-lg border border-line bg-card';
 const CARD_HOVER = 'transition-colors duration-120 hover:border-line-strong';
-const SEE_ALL = 'inline-flex items-center gap-1 text-base text-ink-secondary no-underline transition-colors duration-120 hover:text-brand max-sm:min-h-tap';
 
-export function HomeSection({
-  id,
-  title,
-  sub,
-  action,
-  children,
-  className,
-}: {
-  id: string;
-  title: string;
-  sub?: ReactNode;
-  action?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
+// ------------------------------------------------------------------ loading, errors, your products
+
+/** Home's placeholder while boards and hubs load: a heading and a row of board cards. */
+export function HomeSkeleton() {
   return (
-    <section aria-labelledby={id} className={cx('py-9 max-sm:py-8', className)}>
-      {/* Title and "See all" share a row at every width; the subline sits under both. */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between gap-4">
-          <h2 id={id} className="m-0 text-xl font-semibold text-ink">
-            {title}
-          </h2>
-          {action ? <div className="shrink-0">{action}</div> : null}
-        </div>
-        {sub ? <p className="m-0 mt-1 text-base text-ink-secondary">{sub}</p> : null}
+    <div className="py-9" aria-busy="true">
+      <SkeletonBlock className="mb-6 h-4 w-1/4" />
+      <div className="flex gap-4 overflow-hidden">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={cx(CARD, 'flex w-board-card shrink-0 flex-col gap-3 p-5')}>
+            <div className="flex items-center gap-3">
+              <SkeletonBlock className="size-8 rounded-md" />
+              <SkeletonBlock className="h-3 w-1/2" />
+            </div>
+            <SkeletonBlock className="h-3 w-3/4" />
+            <SkeletonBlock className="h-3 w-1/3" />
+          </div>
+        ))}
       </div>
-      {children}
-    </section>
+    </div>
   );
 }
 
-export function SeeAll({ to, children = 'See all' }: { to: string; children?: ReactNode }) {
+export function HomeLoadError({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
   return (
-    <Link to={to} className={SEE_ALL}>
-      {children}
-      <Icon name="arrow-right" size={14} />
-    </Link>
+    <div className="py-9">
+      <LoadError title="We couldn’t load the products" onRetry={onRetry} retrying={retrying} />
+    </div>
+  );
+}
+
+const YOUR_PRODUCTS_LIMIT = 6;
+
+type FollowedItem = { kind: 'board'; board: Board } | { kind: 'hub'; hub: Hub };
+
+/**
+ * Signed in: the products and hubs the viewer follows, each linking to its page, with a
+ * shortcut to `/feed?scope=following`. Left out while they follow nothing.
+ */
+export function YourProductsSection({ boards, hubs, followed }: { boards: Board[]; hubs: Hub[]; followed: Set<string> | undefined }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const items = useMemo<FollowedItem[]>(() => {
+    if (!followed || followed.size === 0) return [];
+    const followedBoards: FollowedItem[] = boards
+      .filter((b) => isLive(b) && followed.has(followKey('board', b.id)))
+      .slice()
+      .sort((a, b) => b.post_count - a.post_count || b.follower_count - a.follower_count || a.name.localeCompare(b.name))
+      .map((board) => ({ kind: 'board', board }));
+    const followedHubs: FollowedItem[] = hubs
+      .filter((h) => followed.has(followKey('hub', h.id)))
+      .slice()
+      .sort((a, b) => b.follower_count - a.follower_count || a.name.localeCompare(b.name))
+      .map((hub) => ({ kind: 'hub', hub }));
+    return [...followedBoards, ...followedHubs];
+  }, [boards, hubs, followed]);
+
+  if (items.length === 0) return null;
+
+  const shown = expanded ? items : items.slice(0, YOUR_PRODUCTS_LIMIT);
+  const hiddenCount = items.length - shown.length;
+  const tile = cx(CARD, CARD_HOVER, 'flex h-full items-center gap-3 p-4 text-ink no-underline');
+
+  return (
+    <Section variant="home" id="home-your-products" title="Your products" action={<SeeAll to="/feed?scope=following">See posts</SeeAll>}>
+      <ul aria-label="Your followed products" className="m-0 grid list-none grid-cols-3 gap-4 p-0 max-lg:grid-cols-2 max-sm:grid-cols-1 max-sm:gap-3">
+        {shown.map((item) =>
+          item.kind === 'board' ? (
+            <li key={`board:${item.board.id}`} className="min-w-0">
+              <Link to={`/b/${item.board.slug}`} className={tile}>
+                <BoardAvatar name={item.board.name} color={item.board.color} logoSrc={logoSrc(item.board)} size="lg" decorative />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-md font-semibold text-ink">{item.board.name}</span>
+                  <span className="truncate text-sm text-ink-muted">
+                    {item.board.post_count > 0 ? plural(item.board.post_count, 'post') : item.board.tagline}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ) : (
+            <li key={`hub:${item.hub.id}`} className="min-w-0">
+              <Link to={`/h/${item.hub.slug}`} className={tile}>
+                <HubAvatar
+                  name={`${item.hub.name} hub`}
+                  size="md"
+                  boards={item.hub.boards.map((b) => ({ name: b.name, color: b.color, logoSrc: logoSrc(b) }))}
+                  reserve
+                />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-md font-semibold text-ink">{item.hub.name} hub</span>
+                  <span className="truncate text-sm text-ink-muted">{plural(item.hub.boards.length, 'product')}</span>
+                </span>
+              </Link>
+            </li>
+          ),
+        )}
+      </ul>
+      {items.length > YOUR_PRODUCTS_LIMIT ? (
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-ink-secondary hover:text-ink"
+          >
+            {expanded ? 'Show fewer' : `Show ${hiddenCount} more`}
+          </button>
+        </div>
+      ) : null}
+    </Section>
   );
 }
 
@@ -96,7 +170,8 @@ export function SeeAll({ to, children = 'See all' }: { to: string; children?: Re
 export function TrendingProductsSection({ trending }: { trending: TrendingProducts }) {
   if (trending.boards.length === 0) return null;
   return (
-    <HomeSection
+    <Section
+      variant="home"
       id="home-trending"
       title={trending.thisWeek ? 'Trending products this week' : 'Popular products'}
       sub={trending.thisWeek ? 'Boards with the most new posts in the last seven days.' : 'Boards with the most posts so far.'}
@@ -105,47 +180,23 @@ export function TrendingProductsSection({ trending }: { trending: TrendingProduc
       <ul aria-label="Trending products" className="scrollbar-none -mx-1 m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-1">
         {trending.boards.map((b) => (
           <li key={b.id} className="flex w-board-card shrink-0 snap-start max-md:w-board-card-sm">
-            <ProductCard board={b} />
+            <BoardCard board={b} />
           </li>
         ))}
       </ul>
-    </HomeSection>
+    </Section>
   );
 }
-
-function ProductCard({ board }: { board: Board }) {
-  const category = board.category ? CATEGORY_LABELS[board.category] : null;
-  const stats = boardStats(board, compactCount);
-  return (
-    <article className={cx(CARD, CARD_HOVER, 'relative flex w-full flex-col p-5')}>
-      <div className="flex min-w-0 items-center gap-3">
-        <BoardAvatar name={board.name} color={board.color} logoSrc={logoSrc(board)} size="lg" decorative />
-        <div className="flex min-w-0 flex-col">
-          <Link to={`/b/${board.slug}`} className="truncate text-md font-semibold text-ink no-underline after:absolute after:inset-0">
-            {board.name}
-          </Link>
-          {category ? <span className="truncate text-sm text-ink-muted">{category}</span> : null}
-        </div>
-      </div>
-      <p className="m-0 mt-4 mb-5 line-clamp-2 min-h-8 text-base text-ink-secondary">{board.tagline}</p>
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3">
-        <span className="min-w-0 truncate font-mono text-xs text-ink-muted">{stats}</span>
-        <FollowScopeButton target="board" id={board.id} name={board.name} size="sm" className="relative z-1 max-sm:h-tap" />
-      </div>
-    </article>
-  );
-}
-
-// Labels as the category pages print them.
-const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.filter((c) => c.value !== 'all').map((c) => [c.value, c.label])) as Record<string, string>;
 
 // ------------------------------------------------------------------ top posts and rail
 
 const TAB_LABEL: Record<TopTab, string> = { trending: 'Trending', new: 'New', wanted: 'Most wanted' };
 
 export function TopPostsBand({ boards }: { boards: Board[] }) {
-  const latest = useHomePosts(60);
-  const wanted = useWanted();
+  const { viewer } = useViewer();
+  const viewerId = viewer?.id ?? null;
+  const latest = useHomePosts(60, viewerId);
+  const wanted = useWanted(true, viewerId);
   const [picked, setPicked] = useState<TopTab | null>(null);
   const now = useMemo(() => new Date(), []);
 
@@ -161,7 +212,7 @@ export function TopPostsBand({ boards }: { boards: Board[] }) {
   const tabs = topPostTabs(lists);
   const tab: TopTab = picked && tabs.includes(picked) ? picked : (tabs[0] ?? 'new');
 
-  const rail = <HomeRail boards={boards} />;
+  const rail = <HomeRail boards={boards} signedIn={Boolean(viewer)} />;
   // While loading, keep the band's shape; once settled with no posts, the list goes and the rail stands alone.
   const loading = latest.isPending;
   const hasPosts = tabs.length > 0;
@@ -234,10 +285,11 @@ function PostListSkeleton() {
 }
 
 /** One post: vote box, "Product · Type · 2h" on one line, title, replies and status. */
-export function HomePostRow({ post }: { post: PostSummary & { voted?: boolean } }) {
+function HomePostRow({ post }: { post: PostSummary & { voted?: boolean; following?: boolean } }) {
+  const { viewer } = useViewer();
   const requireAuth = useRequireAuth();
   const { toast } = useToast();
-  const vote = useVote(null);
+  const vote = useVote(viewer?.id ?? null);
   const b = post.board;
   const voted = Boolean(post.voted);
   return (
@@ -245,10 +297,19 @@ export function HomePostRow({ post }: { post: PostSummary & { voted?: boolean } 
       <button
         type="button"
         aria-pressed={voted}
-        aria-label={`Upvote, ${post.vote_count} ${post.vote_count === 1 ? 'vote' : 'votes'}`}
+        aria-label={`${voted ? 'Remove upvote' : 'Upvote'}, ${post.vote_count} ${post.vote_count === 1 ? 'vote' : 'votes'}`}
         onClick={() => {
           if (!requireAuth('upvote')) return;
-          vote.mutate({ post, on: !voted }, { onError: (e) => toast(e instanceof Error ? e.message : 'We couldn’t save your upvote. Try again.') });
+          const on = !voted;
+          vote.mutate(
+            { post, on },
+            {
+              onSuccess: () => {
+                if (on && !post.following) toast('Upvoted · you’ll get updates on this post');
+              },
+              onError: (e) => toast(e instanceof Error ? e.message : 'We couldn’t save your upvote. Try again.'),
+            },
+          );
         }}
         className={cx(
           'relative z-1 flex w-9 shrink-0 cursor-pointer flex-col items-center gap-1 self-start rounded-md border py-2 font-mono text-xs font-medium transition-colors duration-120 max-sm:min-h-tap max-sm:w-tap max-sm:justify-center',
@@ -288,12 +349,13 @@ export function HomePostRow({ post }: { post: PostSummary & { voted?: boolean } 
   );
 }
 
-function HomeRail({ boards }: { boards: Board[] }) {
+/** The rail beside Top posts. Members already get the weekly digest, so it offers the sign-up only signed out. */
+function HomeRail({ boards, signedIn }: { boards: Board[]; signedIn: boolean }) {
   return (
     <aside aria-label="More on Publisense" className="grid grid-cols-1 gap-4 md:max-lg:grid-cols-2 lg:sticky lg:top-rail-top lg:pt-10">
       <NewBoardsCard boards={boards} />
       <EditorsPickCard />
-      <DigestCard />
+      {signedIn ? null : <DigestCard />}
     </aside>
   );
 }
@@ -309,7 +371,6 @@ function NewBoardsCard({ boards }: { boards: Board[] }) {
       </h3>
       <ul className="m-0 list-none p-0">
         {items.map((b) => {
-          const age = shortAge(b.created_at, now);
           return (
             <li key={b.id} className="relative flex items-center gap-3 border-t border-line py-3 first:border-t-0">
               <BoardAvatar name={b.name} color={b.color} logoSrc={logoSrc(b)} size="md" decorative />
@@ -318,7 +379,7 @@ function NewBoardsCard({ boards }: { boards: Board[] }) {
                   <Link to={`/b/${b.slug}`} className="font-medium text-ink no-underline after:absolute after:inset-0 hover:text-brand">
                     {b.name}
                   </Link>
-                  <span className="font-mono text-xs text-ink-muted">Added {/^\d+[mhdw]$/.test(age) ? `${age} ago` : age === 'now' ? 'just now' : age}</span>
+                  <span className="font-mono text-xs text-ink-muted">Added {ago(b.created_at, now)}</span>
                 </p>
                 {b.tagline ? <p className="m-0 line-clamp-2 text-sm text-ink-muted">{b.tagline}</p> : null}
               </div>
@@ -387,7 +448,7 @@ export function JustShippedSection() {
   if (!pick) return null;
   return (
     <div className="my-9 rounded-lg border border-line bg-subtle px-7 max-sm:-mx-1 max-sm:px-4">
-      <HomeSection id="home-shipped" title="Just shipped" sub={`Requests teams delivered in the last ${pick.days} days`}>
+      <Section variant="home" id="home-shipped" title="Just shipped" sub={`Requests teams delivered in the last ${pick.days} days`}>
         <ul aria-label="Just shipped" className="m-0 grid list-none grid-cols-3 gap-4 p-0 max-lg:grid-cols-2 max-md:grid-cols-1">
           {pick.items.map((item) => (
             <li key={item.post.id} className="flex">
@@ -395,7 +456,7 @@ export function JustShippedSection() {
             </li>
           ))}
         </ul>
-      </HomeSection>
+      </Section>
     </div>
   );
 }
@@ -434,36 +495,23 @@ function ShippedCard({ item, now }: { item: ShippedItem; now: Date }) {
 // ------------------------------------------------------------------ categories
 
 export function CategoriesSection({ boards }: { boards: Board[] }) {
-  const tiles = useMemo(() => categoryTiles(boards), [boards]);
+  const tiles = useMemo(() => summarizeCategories(boards, { order: 'size' }), [boards]);
   if (tiles.length === 0) return null;
   return (
-    <HomeSection id="home-categories" title="Browse by category" sub="Find the boards for the tools you rely on." action={<SeeAll to="/categories" />}>
+    <Section variant="home" id="home-categories" title="Browse by category" sub="Find the boards for the tools you rely on." action={<SeeAll to="/categories" />}>
       <ul aria-label="Categories" className="m-0 grid list-none grid-cols-4 gap-4 p-0 max-lg:grid-cols-3 max-md:grid-cols-2 max-md:gap-3">
         {tiles.slice(0, 8).map((t) => (
           <li key={t.category} className="flex">
-            <Link
-              to={`/c/${t.category}`}
-              className={cx(CARD, CARD_HOVER, 'flex w-full flex-col justify-between gap-6 p-5 text-ink no-underline max-md:p-4')}
-            >
-              <span>
-                <span className="block text-md font-semibold">{t.label}</span>
-                <span className="block font-mono text-xs text-ink-muted">{plural(t.count, 'product')}</span>
-              </span>
-              <span className="flex" aria-hidden="true">
-                {t.top.map((b, i) => (
-                  <BoardAvatar key={b.id} name={b.name} color={b.color} logoSrc={logoSrc(b)} size="md" decorative ring className={i > 0 ? '-ml-2' : undefined} />
-                ))}
-              </span>
-            </Link>
+            <CategoryCard category={t} />
           </li>
         ))}
       </ul>
       <CategorySpotlight tiles={tiles.slice(0, 4)} />
-    </HomeSection>
+    </Section>
   );
 }
 
-function CategorySpotlight({ tiles }: { tiles: CategoryTile[] }) {
+function CategorySpotlight({ tiles }: { tiles: CategorySummary[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const tile = tiles.find((t) => t.category === picked) ?? tiles[0];
   const posts = useTopPostsOn(tile?.boardIds ?? [], 12, Boolean(tile));
@@ -533,7 +581,7 @@ function CategorySpotlight({ tiles }: { tiles: CategoryTile[] }) {
 export function CompaniesSection({ hubs }: { hubs: Hub[] }) {
   if (hubs.length === 0) return null;
   return (
-    <HomeSection id="home-companies" title="Companies on Publisense" sub="Every product from the teams behind them">
+    <Section variant="home" id="home-companies" title="Companies on Publisense" sub="Every product from the teams behind them">
       <ul aria-label="Companies" className="m-0 grid list-none grid-cols-3 gap-4 p-0 max-lg:grid-cols-2 max-md:grid-cols-1">
         {hubs.map((h) => {
           const posts = h.boards.reduce((n, b) => n + b.post_count, 0);
@@ -565,7 +613,7 @@ export function CompaniesSection({ hubs }: { hubs: Hub[] }) {
           );
         })}
       </ul>
-    </HomeSection>
+    </Section>
   );
 }
 
@@ -580,7 +628,7 @@ const HOW: Array<{ icon: IconName; title: string; body: string }> = [
 export function HowItWorksSection() {
   return (
     <div className="my-9 rounded-lg border border-line bg-subtle px-7 max-sm:-mx-1 max-sm:px-4">
-      <HomeSection id="home-how" title="How it works" sub="One place to tell a product team what needs fixing.">
+      <Section variant="home" id="home-how" title="How it works" sub="One place to tell a product team what needs fixing.">
         <ul className="m-0 grid list-none grid-cols-3 gap-9 p-0 max-md:grid-cols-1 max-md:gap-7">
           {HOW.map((h) => (
             <li key={h.title}>
@@ -592,7 +640,7 @@ export function HowItWorksSection() {
             </li>
           ))}
         </ul>
-      </HomeSection>
+      </Section>
     </div>
   );
 }

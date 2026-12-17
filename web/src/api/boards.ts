@@ -230,14 +230,17 @@ export interface CategorySummary {
   category: BoardCategory;
   label: string;
   count: number;
-  examples: string[];
+  /** Up to three boards to show as logos: most posted on, then most followed. */
+  top: Board[];
+  boardIds: string[];
 }
 
 /**
- * Group live boards by category in canonical CATEGORIES order, skipping empty
- * categories and listing up to 3 top boards (most followed, then most active) per card.
+ * Group live boards by category, skipping empty categories, with up to three top boards
+ * (most posted on, then most followed) per category. `order: 'canonical'` keeps the
+ * CATEGORIES order (the Categories page); `'size'` puts the biggest first (Home).
  */
-export function summarizeCategories(boards: Board[]): CategorySummary[] {
+export function summarizeCategories(boards: Board[], { order = 'canonical' }: { order?: 'canonical' | 'size' } = {}): CategorySummary[] {
   const grouped = new Map<BoardCategory, Board[]>();
   for (const b of boards) {
     if (!isLive(b) || !b.category) continue;
@@ -250,17 +253,11 @@ export function summarizeCategories(boards: Board[]): CategorySummary[] {
     if (c.value === 'all') continue;
     const list = grouped.get(c.value);
     if (!list || list.length === 0) continue;
-    const top = [...list].sort(
-      (a, b) => b.follower_count - a.follower_count || b.post_count - a.post_count || a.name.localeCompare(b.name),
-    );
-    out.push({
-      category: c.value,
-      label: c.label,
-      count: list.length,
-      examples: top.slice(0, 3).map((b) => b.name),
-    });
+    const top = [...list].sort((a, b) => b.post_count - a.post_count || b.follower_count - a.follower_count || a.name.localeCompare(b.name));
+    out.push({ category: c.value, label: c.label, count: list.length, top: top.slice(0, 3), boardIds: list.map((b) => b.id) });
   }
-  return out;
+  // Array.prototype.sort is stable, so equal counts keep the canonical order.
+  return order === 'size' ? out.sort((a, b) => b.count - a.count) : out;
 }
 
 // ------------------------------------------------------------------ reads

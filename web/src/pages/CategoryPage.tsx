@@ -74,9 +74,9 @@ export function CategoryPage() {
       {boards.isPending || hubs.isPending ? (
         <div className="grid grid-cols-3 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1" aria-busy="true">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex flex-col gap-3 rounded-md border border-line bg-card p-4">
+            <div key={i} className="flex flex-col gap-3 rounded-lg border border-line bg-card p-5">
               <div className="flex items-center gap-3">
-                <SkeletonBlock className="size-9 rounded-lg" />
+                <SkeletonBlock className="size-8 rounded-md" />
                 <div className="flex flex-1 flex-col gap-2">
                   <SkeletonBlock className="h-3 w-1/2" />
                   <SkeletonBlock className="h-3 w-3/4" />
@@ -119,7 +119,7 @@ export function CategoryPage() {
               <CardGrid cols={3} label={meta.label}>
                 {list.map((b) => (
                   <li key={b.id} className="min-w-0">
-                    <BoardCard board={b} />
+                    <BoardCard board={b} showCategory={false} />
                   </li>
                 ))}
               </CardGrid>
