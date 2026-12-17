@@ -119,6 +119,8 @@
   --text-hero: clamp(36px, 4.6vw, 57px);
   --text-hero--line-height: 1.08;
   --text-hero--letter-spacing: -0.02em;
+  --text-hero-lede: 17px;
+  --text-hero-lede--line-height: 1.58;
   /* Signed-out Home hero headline (homepage mockup, Dec 2026). Its own token so
      /teams and /contact keep --text-hero. Desktop 56/1.04/-0.035em, phone 34/-0.03em. */
   --text-home-hero: 56px;
@@ -127,8 +129,6 @@
   --text-home-hero-sm: 34px;
   --text-home-hero-sm--line-height: 1.04;
   --text-home-hero-sm--letter-spacing: -0.03em;
-  --text-hero-lede: 17px;
-  --text-hero-lede--line-height: 1.58;
 
   --font-weight-normal: 400;
   --font-weight-medium: 500;
