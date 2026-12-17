@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { isLive, logoSrc, useBoards, useHubs, useTrending } from '../api';
+import { isLive, useBoards, useHubs, useTrending } from '../api';
 import {
   CategoriesSection,
   CompaniesSection,
@@ -12,39 +12,10 @@ import {
   TopPostsBand,
   TrendingProductsSection,
 } from '../home/HomeSections';
-import { HeroSearch } from '../home/HeroSearch';
-import { companyHubs, eyebrowLabel, popularBoards, rankTrendingProducts } from '../home/homeData';
+import { HeroSearch, PopularChips } from '../home/HeroSearch';
+import { companyHubs, eyebrowLabel, rankTrendingProducts } from '../home/homeData';
 import { HOME_TITLE, usePageTitle } from '../lib/usePageTitle';
-import { useViewer } from '../lib/viewer';
 import { BrandSymbol } from '../shell/BrandMark';
-import { BoardAvatar } from '../ui';
-
-/**
- * Footer under app pages without a right rail. Signed out it is the site footer from the
- * homepage mockup (Product, Teams, Company, Legal); signed in it stays a single quiet line.
- */
-export function LandingFooter() {
-  const { viewer, ready } = useViewer();
-  if (ready && !viewer) return <SiteColumnsFooter />;
-  return (
-    <footer aria-label="Site footer" className="border-t border-line py-6">
-      <div className="mx-auto flex w-full max-w-wide flex-wrap items-center justify-center gap-4 px-6 text-sm text-ink-muted max-sm:px-3">
-        <nav aria-label="Footer links" className="flex flex-wrap items-center gap-4">
-          <Link to="/about" className="text-ink-muted no-underline transition-colors duration-120 hover:text-ink">
-            About
-          </Link>
-          <Link to="/terms" className="text-ink-muted no-underline transition-colors duration-120 hover:text-ink">
-            Terms
-          </Link>
-          <Link to="/privacy" className="text-ink-muted no-underline transition-colors duration-120 hover:text-ink">
-            Privacy
-          </Link>
-        </nav>
-        <span>© 2026 Publisense</span>
-      </div>
-    </footer>
-  );
-}
 
 type FooterLink = { label: string; to?: string; href?: string };
 
@@ -83,7 +54,11 @@ const FOOTER_COLUMNS: Array<{ title: string; links: FooterLink[] }> = [
 
 const FOOTER_LINK = 'text-base text-ink-secondary no-underline transition-colors duration-120 hover:text-brand max-sm:flex max-sm:min-h-tap max-sm:items-center';
 
-function SiteColumnsFooter() {
+/**
+ * Footer under app pages without a right rail, signed in or out: the site footer from
+ * the homepage mockup (brand, Product, Teams, Company, Legal).
+ */
+export function LandingFooter() {
   return (
     <footer aria-label="Site footer" className="border-t border-line">
       <div className="mx-auto grid w-full max-w-wide grid-cols-6 gap-7 px-6 pt-9 pb-7 max-lg:grid-cols-4 max-sm:grid-cols-2 max-sm:gap-5 max-sm:px-4">
@@ -134,7 +109,6 @@ export function LandingPage() {
   const recent = useTrending(liveBoards, 12);
   const trending = useMemo(() => rankTrendingProducts(liveBoards, recent.data ?? []), [liveBoards, recent.data]);
   const eyebrow = boards.isSuccess ? eyebrowLabel(liveBoards.length) : null;
-  const chips = useMemo(() => popularBoards(liveBoards, 7), [liveBoards]);
   const ready = boards.isSuccess && hubs.isSuccess;
 
   return (
@@ -156,21 +130,7 @@ export function LandingPage() {
           <div id="hero-search-anchor" className="mx-auto mt-8 w-full max-w-home-search">
             <HeroSearch boards={liveBoards} hubs={liveHubs} />
           </div>
-          {chips.length >= 3 ? (
-            <div className="mt-5 flex w-full flex-wrap items-center justify-center gap-2 text-sm text-ink-muted max-md:-mx-3 max-md:w-auto max-md:self-stretch max-md:flex-nowrap max-md:justify-start max-md:overflow-x-auto max-md:px-3 scrollbar-none">
-              <span className="shrink-0">Popular:</span>
-              {chips.map((b) => (
-                <Link
-                  key={b.id}
-                  to={`/b/${b.slug}`}
-                  className="inline-flex h-7 shrink-0 items-center gap-2 rounded-pill border border-line pr-3 pl-1 whitespace-nowrap text-ink-secondary no-underline transition-colors duration-120 hover:border-line-strong hover:text-ink max-md:h-tap"
-                >
-                  <BoardAvatar name={b.name} color={b.color} logoSrc={logoSrc(b)} size="xs" decorative className="rounded-pill" />
-                  {b.name}
-                </Link>
-              ))}
-            </div>
-          ) : null}
+          <PopularChips boards={liveBoards} />
         </div>
       </section>
 

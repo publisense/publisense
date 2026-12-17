@@ -191,6 +191,7 @@
   --spacing-tap: 44px;        /* not in §3: minimum phone tap target on the signed-out Home (mockup 44px) */
   --spacing-board-card: 280px; /* not in §3: a card in the signed-out Home's Trending products scroller */
   --spacing-board-card-sm: 260px; /* not in §3: the same card at md and below */
+  --spacing-board-card-4up: calc((100% - 3 * 16px) / 4); /* not in §3: the same card at lg up, four to a row with gap-4 so the fourth never clips */
   --spacing-fab: 72px;        /* not in §3: floating Post button's bottom offset at sm, clearing the 57px tab bar by 16px */      /* not in §3: scrolling picker list in the merge dialog (mockup .mgm-list) */
 
   /* Glass blur for the sticky top bar and tab bar (mockup: blur 12px). */

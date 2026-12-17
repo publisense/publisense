@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   clearRecentSearches,
   forgetSearch,
@@ -387,5 +387,30 @@ function Marked({ text, q }: { text: string; q: string }) {
         ),
       )}
     </>
+  );
+}
+
+/**
+ * "Popular:" chips under Home's search: the busiest live products, linking to their
+ * boards. Left out when fewer than three would show. On phones the row scrolls
+ * sideways, bleeding to the canvas edge.
+ */
+export function PopularChips({ boards }: { boards: Board[] }) {
+  const chips = useMemo(() => popularBoards(boards, 7), [boards]);
+  if (chips.length < 3) return null;
+  return (
+    <div className="mt-5 flex w-full flex-wrap items-center justify-center gap-2 text-sm text-ink-muted max-md:-mx-3 max-md:w-auto max-md:self-stretch max-md:flex-nowrap max-md:justify-start max-md:overflow-x-auto max-md:px-3 scrollbar-none">
+      <span className="shrink-0">Popular:</span>
+      {chips.map((b) => (
+        <Link
+          key={b.id}
+          to={`/b/${b.slug}`}
+          className="inline-flex h-7 shrink-0 items-center gap-2 rounded-pill border border-line pr-3 pl-1 whitespace-nowrap text-ink-secondary no-underline transition-colors duration-120 hover:border-line-strong hover:text-ink max-md:h-tap"
+        >
+          <BoardAvatar name={b.name} color={b.color} logoSrc={logoSrc(b)} size="xs" decorative className="rounded-pill" />
+          {b.name}
+        </Link>
+      ))}
+    </div>
   );
 }

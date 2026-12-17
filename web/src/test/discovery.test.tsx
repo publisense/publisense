@@ -657,12 +657,14 @@ describe('header follower count', () => {
 });
 
 describe('signed-in discovery home', () => {
-  it('shows the search trigger and the shared Home sections, omitting Your products when following none and the signed-out pitch', async () => {
+  it('shows the homepage search and the shared Home sections, omitting Your products when following none and the signed-out pitch', async () => {
     boardsApi.fetchTrending.mockResolvedValue([{ ...SUPABASE, recent: 3 }]);
     postsApi.fetchHomePosts.mockResolvedValue([makeSummary({ id: 'p-h1', title: 'Branching for preview databases', vote_count: 80 })]);
     renderAt('/', true);
     expect((await screen.findByRole('heading', { level: 1, name: 'Home' })).className).toContain('sr-only');
-    expect(screen.getByRole('button', { name: 'Search products, posts, hubs' })).toBeTruthy();
+    // The homepage's inline search, not the old full-width palette trigger.
+    expect(screen.getByRole('combobox', { name: 'Search products or posts' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Search products, posts, hubs' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Your products' })).toBeNull();
     // Supabase had a post this week, so it leads the scroller and the title says so.
     expect(await screen.findByRole('heading', { name: 'Trending products this week' })).toBeTruthy();
@@ -685,7 +687,11 @@ describe('signed-in discovery home', () => {
     expect(screen.queryByRole('heading', { name: 'Get the weekly digest' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'How it works' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Is your product here?' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add it' })).toBeTruthy();
+    // No dashed "Can't find a product? Add it" box: adding lives in the search dropdown.
+    expect(screen.queryByRole('button', { name: 'Add it' })).toBeNull();
+    const input = screen.getByRole('combobox', { name: 'Search products or posts' });
+    fireEvent.change(input, { target: { value: 'Zzyzx Notes' } });
+    expect(await screen.findByRole('option', { name: /Can’t find it\? Add “Zzyzx Notes” as a product/ })).toBeTruthy();
   });
 
   it('shows Your products above Trending when following boards or hubs, with Following feed shortcut and expand toggle', async () => {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { isLive, useBoards, useFollowedScopes, useHubs, useTrending, type Board, type Hub } from '../api';
+import { HeroSearch, PopularChips } from '../home/HeroSearch';
 import {
   CategoriesSection,
   CompaniesSection,
@@ -14,15 +15,15 @@ import {
 import { companyHubs, rankTrendingProducts } from '../home/homeData';
 import { HOME_TITLE, usePageTitle } from '../lib/usePageTitle';
 import { useViewer } from '../lib/viewer';
-import { AddProductLink } from '../products/AddProductDialog';
-import { SearchWell } from '../shell/SearchWell';
 import { LandingPage } from './LandingPage';
 
 /**
- * Home (`/`): signed-out visitors see LandingPage; signed-in members see the
- * same Home sections under the search trigger (Your products when following ≥1
- * board or hub, Trending products, Top posts with New on Publisense, Just shipped,
- * Browse by category, Companies) and Add a product.
+ * Home (`/`): signed-out visitors see LandingPage; signed-in members see the same
+ * Home sections under the homepage's inline search and Popular chips (Your products
+ * when following ≥1 board or hub, Trending products, Top posts with New on
+ * Publisense, Just shipped, Browse by category, Companies), without the hero copy and
+ * the pitch (How it works, For teams). Adding a product lives in the search dropdown
+ * ("Can't find it? Add …"), as on the signed-out Home.
  * Legacy `/?scope=following` links redirect to `/feed?scope=following`.
  */
 export function HomePage() {
@@ -49,13 +50,19 @@ function SignedInHome({ viewerId, ready = true }: { viewerId: string | null; rea
   const follows = useFollowedScopes(viewerId);
 
   const liveBoards = useMemo(() => (boards.data ?? []).filter(isLive), [boards.data]);
+  const companies = useMemo(() => companyHubs(hubs.data ?? []), [hubs.data]);
 
   return (
     <section aria-labelledby="page-title" className="flex flex-col">
       <h1 id="page-title" className="sr-only">
         Home
       </h1>
-      <SearchWell triggerClassName="h-9 border-line-strong text-md" />
+      <div className="flex flex-col items-center pt-5 max-sm:pt-2">
+        <div className="mx-auto w-full max-w-home-search">
+          <HeroSearch boards={liveBoards} hubs={companies} />
+        </div>
+        <PopularChips boards={liveBoards} />
+      </div>
       {!ready || boards.isPending || hubs.isPending ? (
         <HomeSkeleton />
       ) : boards.isError || hubs.isError ? (
@@ -67,18 +74,16 @@ function SignedInHome({ viewerId, ready = true }: { viewerId: string | null; rea
           retrying={boards.isRefetching || hubs.isRefetching}
         />
       ) : (
-        <Discover boards={liveBoards} hubs={hubs.data ?? []} followed={follows.data} />
+        <Discover boards={liveBoards} hubs={hubs.data ?? []} companies={companies} followed={follows.data} />
       )}
-      {ready && boards.isSuccess && hubs.isSuccess ? <MissingProduct /> : null}
     </section>
   );
 }
 
 /** The same sections as the signed-out Home, without its hero and pitch (How it works, For teams). */
-function Discover({ boards, hubs, followed }: { boards: Board[]; hubs: Hub[]; followed: Set<string> | undefined }) {
+function Discover({ boards, hubs, companies, followed }: { boards: Board[]; hubs: Hub[]; companies: Hub[]; followed: Set<string> | undefined }) {
   const recent = useTrending(boards, 12);
   const trending = useMemo(() => rankTrendingProducts(boards, recent.data ?? []), [boards, recent.data]);
-  const companies = useMemo(() => companyHubs(hubs), [hubs]);
 
   return (
     <>
@@ -89,14 +94,5 @@ function Discover({ boards, hubs, followed }: { boards: Board[]; hubs: Hub[]; fo
       <CategoriesSection boards={boards} />
       <CompaniesSection hubs={companies} />
     </>
-  );
-}
-
-/** Bottom of Home: the way to add a product that isn't here yet. */
-function MissingProduct() {
-  return (
-    <p className="m-0 mt-6 rounded-md border border-dashed border-line-strong bg-card px-4 py-4 text-center text-base text-ink-secondary">
-      Can’t find a product you use? <AddProductLink>Add it</AddProductLink>
-    </p>
   );
 }

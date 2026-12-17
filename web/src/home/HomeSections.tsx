@@ -62,7 +62,7 @@ export function HomeSkeleton() {
       <SkeletonBlock className="mb-6 h-4 w-1/4" />
       <div className="flex gap-4 overflow-hidden">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={cx(CARD, 'flex w-board-card shrink-0 flex-col gap-3 p-5')}>
+          <div key={i} className={cx(CARD, 'flex w-board-card shrink-0 flex-col gap-3 p-5 max-md:w-board-card-sm lg:w-board-card-4up')}>
             <div className="flex items-center gap-3">
               <SkeletonBlock className="size-8 rounded-md" />
               <SkeletonBlock className="h-3 w-1/2" />
@@ -177,9 +177,9 @@ export function TrendingProductsSection({ trending }: { trending: TrendingProduc
       sub={trending.thisWeek ? 'Boards with the most new posts in the last seven days.' : 'Boards with the most posts so far.'}
       action={<SeeAll to="/categories" />}
     >
-      <ul aria-label="Trending products" className="scrollbar-none -mx-1 m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-1">
+      <ul aria-label="Trending products" className="scrollbar-none -mx-1 my-0 flex list-none snap-x snap-mandatory scroll-px-1 gap-4 overflow-x-auto p-1">
         {trending.boards.map((b) => (
-          <li key={b.id} className="flex w-board-card shrink-0 snap-start max-md:w-board-card-sm">
+          <li key={b.id} className="flex w-board-card shrink-0 snap-start max-md:w-board-card-sm lg:w-board-card-4up">
             <BoardCard board={b} />
           </li>
         ))}
@@ -212,11 +212,11 @@ export function TopPostsBand({ boards }: { boards: Board[] }) {
   const tabs = topPostTabs(lists);
   const tab: TopTab = picked && tabs.includes(picked) ? picked : (tabs[0] ?? 'new');
 
-  const rail = <HomeRail boards={boards} signedIn={Boolean(viewer)} />;
   // While loading, keep the band's shape; once settled with no posts, the list goes and the rail stands alone.
   const loading = latest.isPending;
   const hasPosts = tabs.length > 0;
-  if (!loading && !hasPosts && latest.isError) {
+  const rail = <HomeRail boards={boards} signedIn={Boolean(viewer)} beside={loading || hasPosts} />;
+  if (!loading && !hasPosts) {
     return <BandFrame rail={rail} />;
   }
 
@@ -349,10 +349,14 @@ function HomePostRow({ post }: { post: PostSummary & { voted?: boolean; followin
   );
 }
 
-/** The rail beside Top posts. Members already get the weekly digest, so it offers the sign-up only signed out. */
-function HomeRail({ boards, signedIn }: { boards: Board[]; signedIn: boolean }) {
+/**
+ * The rail beside Top posts. Members already get the weekly digest, so it offers the
+ * sign-up only signed out. Beside the list it drops to line up with the first post and
+ * sticks; standing alone (no posts) it sits at the top of the band.
+ */
+function HomeRail({ boards, signedIn, beside }: { boards: Board[]; signedIn: boolean; beside: boolean }) {
   return (
-    <aside aria-label="More on Publisense" className="grid grid-cols-1 gap-4 md:max-lg:grid-cols-2 lg:sticky lg:top-rail-top lg:pt-10">
+    <aside aria-label="More on Publisense" className={cx('grid grid-cols-1 gap-4 md:max-lg:grid-cols-2', beside && 'lg:sticky lg:top-rail-top lg:pt-10')}>
       <NewBoardsCard boards={boards} />
       <EditorsPickCard />
       {signedIn ? null : <DigestCard />}

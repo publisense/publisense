@@ -471,7 +471,8 @@ describe('pending boards', () => {
     // Nowhere on Home, not just the category cards.
     expect(screen.queryByText('Acme Notes')).toBeNull();
     expect(screen.queryByText('Beta')).toBeNull();
-    expect(screen.getByText(/Can’t find a product you use\?/)).toBeTruthy();
+    // Adding a product lives in Home's search dropdown now, not a box under the sections.
+    expect(screen.queryByText(/Can’t find a product you use\?/)).toBeNull();
   });
 });
 
