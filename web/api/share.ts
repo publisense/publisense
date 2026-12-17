@@ -22,7 +22,7 @@ export async function lookup(kind: string, key: string): Promise<Lookup> {
   const k = encodeURIComponent(key);
   const q =
     kind === 'board' && /^[a-z0-9-]{1,80}$/i.test(key)
-      ? `board?select=slug,name,tagline&slug=eq.${k}&status=eq.live&limit=1`
+      ? `board?select=slug,name,tagline,post_count&slug=eq.${k}&status=eq.live&limit=1`
       : kind === 'hub' && /^[a-z0-9-]{1,80}$/i.test(key)
         ? `hub?select=slug,name,description,boards:board(status)&slug=eq.${k}&status=eq.live&limit=1`
         : kind === 'post' && /^[0-9a-f-]{36}$/i.test(key)
@@ -39,7 +39,7 @@ export async function lookup(kind: string, key: string): Promise<Lookup> {
   // The query ran and the public can't see such a row: unknown, pending, rejected,
   // hidden or deleted (a merged post is visible, and gets a page). Crawlers get a real 404 so these aren't indexed as soft 404s.
   if (!row) return 'missing';
-  if (kind === 'board') return boardMeta(row as { slug: string; name: string; tagline: string | null });
+  if (kind === 'board') return boardMeta(row as { slug: string; name: string; tagline: string | null; post_count?: number | null });
   if (kind === 'user') return userMeta(row as { handle: string; name: string | null; bio: string | null });
   if (kind === 'hub') {
     const boards = Array.isArray(row.boards) ? (row.boards as Array<{ status?: string | null }>) : null;
@@ -119,6 +119,7 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   const origin = process.env.VERCEL_ENV === 'production' ? SITE : safeOrigin(one(req.headers.host));
   let html = '';
   let missing = false;
+  let noindex = false;
   try {
     const page = await fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(2000) });
     const contentType = (page.headers.get('content-type') ?? '').trim();
@@ -127,6 +128,7 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       const meta = await lookup(one(req.query.kind), one(req.query.key));
       if (meta === 'missing') missing = true;
       else if (meta) {
+        noindex = Boolean(meta.noindex);
         html = applyMeta(html, meta);
         const base = (process.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '');
         const anon = (process.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
@@ -149,5 +151,6 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   res.status(missing ? 404 : 200);
   res.setHeader('content-type', 'text/html; charset=utf-8');
   res.setHeader('cache-control', 'public, max-age=0, s-maxage=600');
+  if (noindex) res.setHeader('x-robots-tag', 'noindex, follow');
   res.send(html);
 }

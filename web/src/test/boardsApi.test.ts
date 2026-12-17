@@ -14,6 +14,8 @@ import {
   matchesAll,
   matchesName,
   compactName,
+  editDistance,
+  nearName,
   rankTrending,
   resolveHubSlug,
   searchAll,
@@ -311,6 +313,22 @@ describe('search', () => {
     expect(matchCatalogue('tik-tok', tt, []).boards.map((b) => b.id)).toEqual(['t']);
     expect(matchCatalogue('googleai', tt, []).boards.map((b) => b.id)).toEqual(['g']);
     expect(matchesName('TikTok', 't-k')).toBe(false); // compact query under 3 characters never fuzzy-matches
+  });
+
+  it('forgives one typo when nothing matches as typed, and knows other names', () => {
+    const cat = [
+      board({ id: 'a', slug: 'antigravity', name: 'Antigravity', tagline: 'Agentic IDE' }),
+      board({ id: 'd', slug: 'discord', name: 'Discord', tagline: 'Chat for communities' }),
+      board({ id: 'n', slug: 'gemini-notebook', name: 'Gemini Notebook', tagline: 'Research from your sources' }),
+      board({ id: 'x', slug: 'x', name: 'X', tagline: 'Posts and news' }),
+    ];
+    expect(editDistance('discrod', 'discord')).toBe(1);
+    expect(matchCatalogue('Antigravty', cat, []).boards.map((b) => b.id)).toEqual(['a']);
+    expect(matchCatalogue('discrod', cat, []).boards.map((b) => b.id)).toEqual(['d']);
+    expect(matchCatalogue('NotebookLM', cat, []).boards.map((b) => b.id)).toEqual(['n']);
+    expect(matchCatalogue('twitter', cat, []).boards.map((b) => b.id)).toEqual(['x']);
+    expect(matchCatalogue('zzzqqq', cat, []).boards).toEqual([]);
+    expect(nearName('Discord', 'dis')).toBe(false); // too short to guess
   });
 
   it('strips characters PostgREST and ilike treat specially', () => {

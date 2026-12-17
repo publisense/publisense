@@ -30,6 +30,12 @@ describe('link previews', () => {
     expect(shareTarget('/post/3f2b1c9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f')?.kind).toBe('post');
   });
 
+  it('keeps a board with no posts out of search until its first post', () => {
+    expect(applyMeta(html, boardMeta({ slug: 'discord', name: 'Discord', tagline: '', post_count: 0 }))).toContain('<meta name="robots" content="noindex, follow" />');
+    expect(applyMeta(html, boardMeta({ slug: 'cursor', name: 'Cursor', tagline: '', post_count: 3 }))).not.toContain('name="robots"');
+    expect(applyMeta(html, boardMeta({ slug: 'cursor', name: 'Cursor', tagline: '' }))).not.toContain('name="robots"');
+  });
+
   it('rewrites title, description, url and escapes', () => {
     const out = applyMeta(html, boardMeta({ slug: 'cursor', name: 'Cursor "AI"', tagline: 'The AI code editor' }));
     expect(out).toContain('<title>Cursor &quot;AI&quot; feature requests &amp; bugs · Publisense</title>');

@@ -1,6 +1,7 @@
 /**
  * /sitemap.xml (rewritten here by vercel.json). Reads public rows with the anon
- * key, so only what anyone can see is listed. On any failure it still answers
+ * key, so only what anyone can see is listed. Boards with no posts yet are left
+ * out until their first post (they also answer crawlers with noindex). On any failure it still answers
  * with the static pages rather than an error.
  */
 import { buildSitemap, sitemapEntries } from './_lib/sitemap.js';
@@ -21,7 +22,7 @@ export default async function handler(_req: unknown, res: Res): Promise<void> {
   if (base && anon) {
     try {
       [boards, hubs, posts] = await Promise.all([
-        rows<{ slug: string; created_at: string }>(base, anon, 'board?select=slug,created_at&status=eq.live&order=slug&limit=5000'),
+        rows<{ slug: string; created_at: string }>(base, anon, 'board?select=slug,created_at&status=eq.live&post_count=gt.0&order=slug&limit=5000'),
         rows<{ slug: string; created_at: string; boards?: Array<{ status?: string | null }> | null }>(
           base,
           anon,
