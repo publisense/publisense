@@ -117,7 +117,7 @@ beforeEach(() => {
 describe('board page', () => {
   it('sets the tab title to the board name (#159)', async () => {
     renderAt('/b/cursor');
-    await waitFor(() => expect(document.title).toBe(`${CURSOR.name} · Publisense`));
+    await waitFor(() => expect(document.title).toBe(`${CURSOR.name} feature requests & bugs · Publisense`));
   });
 
   it('shows the header and feed, hiding Roadmap and Changelog tabs when counts are 0', async () => {

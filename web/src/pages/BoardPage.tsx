@@ -87,7 +87,7 @@ export function BoardPage() {
   const { viewer } = useViewer();
   const query = useBoard(slug, viewer?.id ?? null);
   const board = query.data;
-  usePageTitle(board ? board.name : query.isPending ? null : 'Board not found');
+  usePageTitle(board ? `${board.name} feature requests & bugs` : query.isPending ? null : 'Board not found');
   useEffect(() => {
     if (board) recordEvent('page_view', { path: `/b/${board.slug}`, boardId: board.id });
   }, [board?.id, board?.slug]);
