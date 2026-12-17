@@ -32,10 +32,10 @@ describe('link previews', () => {
 
   it('rewrites title, description, url and escapes', () => {
     const out = applyMeta(html, boardMeta({ slug: 'cursor', name: 'Cursor "AI"', tagline: 'The AI code editor' }));
-    expect(out).toContain('<title>Cursor &quot;AI&quot; feedback · Publisense</title>');
+    expect(out).toContain('<title>Cursor &quot;AI&quot; feature requests &amp; bugs · Publisense</title>');
     expect(out).toContain('<meta property="og:url" content="https://publisense.app/b/cursor" />');
     expect(out).toContain('<link rel="canonical" href="https://publisense.app/b/cursor" />');
-    expect(out).toMatch(/og:description" content="The AI code editor\. See what people/);
+    expect(out).toMatch(/og:description" content="The AI code editor\. Bugs and feature requests for Cursor/);
     expect(out).toMatch(/<meta property="og:image" content="https:\/\/publisense\.app\/api\/og\?kind=board&amp;key=cursor&amp;v=[a-z0-9]+" \/>/);
     expect(out).toMatch(/<meta name="twitter:image" content="https:\/\/publisense\.app\/api\/og\?kind=board/);
     expect(out).toContain('og:image:alt" content="Cursor &quot;AI&quot; on Publisense"');
@@ -112,7 +112,7 @@ describe('prerendering & crawler body fallback', () => {
     const prerendered = html.replace('<div id="root"></div>', `<div id="root">${PRERENDER_START}<main><h1>Find any product.</h1><div>nested</div></main>${PRERENDER_END}</div>`);
     const out = applyMeta(prerendered, boardMeta({ slug: 'cursor', name: 'Cursor', tagline: 'The AI code editor' }));
     expect(out).not.toContain('Find any product.');
-    expect(out).toContain('<main><h1>Cursor feedback · Publisense</h1><p>The AI code editor.');
+    expect(out).toContain('<main><h1>Cursor feature requests &amp; bugs · Publisense</h1><p>The AI code editor.');
   });
 
   it('injects semantic HTML into an empty #root for crawlers', () => {

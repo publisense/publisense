@@ -57,8 +57,11 @@ export function shareTarget(pathname: string): { kind: 'board' | 'hub' | 'post' 
 
 export function boardMeta(b: { slug: string; name: string; tagline?: string | null }): ShareMeta {
   return {
-    title: `${b.name} feedback · Publisense`,
-    description: clip(b.tagline ? `${b.tagline}. See what people are asking ${b.name} for, upvote it, and follow along.` : `See what people are asking ${b.name} for, upvote it, and follow along on Publisense.`),
+    // Worded for what people search ("<product> bug", "<product> feature request").
+    title: `${b.name} feature requests & bugs · Publisense`,
+    description: clip(
+      `${b.tagline ? `${b.tagline}. ` : ''}Bugs and feature requests for ${b.name}, ranked by votes. Upvote what you need, post your own, and see what ships.`,
+    ),
     path: `/b/${b.slug}`,
     image: {
       path: `/api/og?kind=board&key=${encodeURIComponent(b.slug)}&v=${imageVersion(b.name, b.tagline)}`,
