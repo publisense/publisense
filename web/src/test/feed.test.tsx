@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
-import type { FeedPage, PopularPostSummary, Post } from '../api/posts';
+import type { FeedPage, Post } from '../api/posts';
 import { ClaimProvider } from '../claim/ClaimDialog';
 import { FeedPage } from '../pages/FeedPage';
 import { HomePage } from '../pages/HomePage';
@@ -25,15 +25,15 @@ const boardsApi = vi.hoisted(() => ({
 }));
 vi.mock('../api/posts', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/posts')>()), ...api }));
 vi.mock('../api/boards', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/boards')>()), ...boardsApi }));
+const homeApi = vi.hoisted(() => ({
+  fetchHomePosts: vi.fn(),
+  fetchJustShipped: vi.fn(),
+  fetchTopPostsOn: vi.fn(),
+  fetchPostSummary: vi.fn(),
+}));
+vi.mock('../api/home', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/home')>()), ...homeApi }));
 
 const page = (items: Post[], next: number | null = null): FeedPage => ({ items, next });
-const makePopular = (over: Partial<PopularPostSummary> = {}): PopularPostSummary => ({
-  ...makeSummary({ status: 'under_review' }),
-  has_official_reply: false,
-  voted: false,
-  following: false,
-  ...over,
-});
 
 function renderApp(opts: { signedIn?: boolean; path?: string } = {}) {
   return renderWith(
@@ -64,6 +64,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   api.fetchPopularByStatus.mockResolvedValue([]);
+  homeApi.fetchHomePosts.mockResolvedValue([]);
+  homeApi.fetchJustShipped.mockResolvedValue([]);
+  homeApi.fetchTopPostsOn.mockResolvedValue([]);
+  homeApi.fetchPostSummary.mockResolvedValue(null);
   api.setVote.mockResolvedValue(undefined);
   api.setPostFollow.mockResolvedValue(undefined);
   boardsApi.fetchBoards.mockResolvedValue([CURSOR]);
@@ -203,28 +207,21 @@ describe('feed (/feed)', () => {
 describe('signed-out landing', () => {
   it('shows the discovery landing page when signed out without loading the feed', async () => {
     renderApp({ path: '/' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Find any product. Shape what ships next.' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Search products, posts, hubs' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feature requests and bugs for the products you use.' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Search products or posts' })).toBeTruthy();
     expect(api.fetchFeed).not.toHaveBeenCalled();
   });
 
   it('is never shown to a signed-in viewer', async () => {
     renderApp({ signedIn: true, path: '/' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Find any product. Shape what ships next.' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Building one of these products?' })).toBeNull();
-  });
-
-  it('Share a post opens Sign in to post feedback when signed out', async () => {
-    renderApp({ path: '/' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Post it' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Sign in to Publisense' });
-    expect(within(dialog).getByText(/Sign in to post feedback/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Feature requests and bugs for the products you use.' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Is your product here?' })).toBeNull();
   });
 
   it('Claim your product opens the claim dialog before sign-up', async () => {
     renderApp({ path: '/' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Claim your product' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim your board' }));
     const overview = await screen.findByRole('dialog', { name: 'Claim your product' });
     expect(within(overview).queryByRole('searchbox')).toBeNull();
     fireEvent.click(within(overview).getByRole('button', { name: 'Get started' }));
@@ -234,8 +231,8 @@ describe('signed-out landing', () => {
 });
 
 describe('voting', () => {
-  it('signed out, upvoting on landing popular posts asks you to sign in and writes nothing', async () => {
-    api.fetchPopularByStatus.mockResolvedValue([makePopular({ vote_count: 5 })]);
+  it('signed out, upvoting on the landing Top posts asks you to sign in and writes nothing', async () => {
+    homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ vote_count: 5 })]);
     renderApp({ path: '/' });
     fireEvent.click(await screen.findByRole('button', { name: /Upvote, 5 votes/ }));
     expect(await screen.findByText(/Sign in to upvote/)).toBeTruthy();

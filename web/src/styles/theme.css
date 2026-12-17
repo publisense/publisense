@@ -177,6 +177,9 @@
   --spacing-shot: 384px;      /* not in §3: tallest a lone screenshot shows on a feed card (0060) */
   --spacing-shot-page: 640px; /* not in §3: tallest a screenshot shows on the post page and in its viewer (0060) */
   --aspect-shot: 16 / 9;      /* not in §3: screenshot tiles when a post has two to four (0060) */
+  --spacing-tap: 44px;        /* not in §3: minimum phone tap target on the signed-out Home (mockup 44px) */
+  --spacing-board-card: 280px; /* not in §3: a card in the signed-out Home's Trending products scroller */
+  --spacing-board-card-sm: 260px; /* not in §3: the same card at md and below */
   --spacing-fab: 72px;        /* not in §3: floating Post button's bottom offset at sm, clearing the 57px tab bar by 16px */      /* not in §3: scrolling picker list in the merge dialog (mockup .mgm-list) */
 
   /* Glass blur for the sticky top bar and tab bar (mockup: blur 12px). */

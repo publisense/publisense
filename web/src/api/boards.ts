@@ -533,3 +533,15 @@ export function clearRecentSearches(): void {
     /* ignore */
   }
 }
+
+/** Drop one recent search (the hero search's per-row remove). Matching ignores case, as rememberSearch does. */
+export function forgetSearch(q: string): string[] {
+  const term = q.trim().toLowerCase();
+  const next = readRecentSearches().filter((x) => x.toLowerCase() !== term);
+  try {
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    /* private mode: nothing was kept */
+  }
+  return next;
+}
