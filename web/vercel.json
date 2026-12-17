@@ -104,11 +104,11 @@
     },
     {
       "source": "/teams",
-      "destination": "/app.html"
+      "destination": "/teams.html"
     },
     {
       "source": "/contact",
-      "destination": "/app.html"
+      "destination": "/contact.html"
     },
     {
       "source": "/privacy",
