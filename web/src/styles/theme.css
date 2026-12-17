@@ -119,6 +119,14 @@
   --text-hero: clamp(36px, 4.6vw, 57px);
   --text-hero--line-height: 1.08;
   --text-hero--letter-spacing: -0.02em;
+  /* Signed-out Home hero headline (homepage mockup, Dec 2026). Its own token so
+     /teams and /contact keep --text-hero. Desktop 56/1.04/-0.035em, phone 34/-0.03em. */
+  --text-home-hero: 56px;
+  --text-home-hero--line-height: 1.04;
+  --text-home-hero--letter-spacing: -0.035em;
+  --text-home-hero-sm: 34px;
+  --text-home-hero-sm--line-height: 1.04;
+  --text-home-hero-sm--letter-spacing: -0.03em;
   --text-hero-lede: 17px;
   --text-hero-lede--line-height: 1.58;
 
@@ -157,6 +165,9 @@
   --spacing-hero: 890px;       /* signed-out landing hero headline measure */
   --spacing-hero-lede: 620px;  /* signed-out landing hero subhead measure */
   --spacing-hero-search: 630px; /* elevated hero search bar max width */
+  --spacing-home-hero: 780px;  /* signed-out Home hero headline measure (mockup .x-hero h1) */
+  --spacing-home-lede: 520px;  /* signed-out Home hero subline measure (mockup .x-hero__sub) */
+  --spacing-home-search: 600px; /* signed-out Home hero search max width (mockup .x-search) */
   --spacing-hero-bar: 56px;    /* elevated hero search bar height */
   --spacing-hero-btn: 40px;    /* embedded hero search button height */
   --spacing-rail: 352px;

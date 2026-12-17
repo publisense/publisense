@@ -190,13 +190,13 @@ export function LandingPage() {
               {eyebrow}
             </span>
           ) : null}
-          <h1 id="page-title" className="m-0 max-w-hero text-hero font-semibold text-ink">
+          <h1 id="page-title" className="m-0 mx-auto w-full max-w-home-hero text-center text-home-hero font-semibold text-balance text-ink max-md:text-home-hero-sm">
             Feature requests and bugs for the products you use.
           </h1>
-          <p className="mt-5 mb-0 max-w-hero-lede text-hero-lede text-ink-secondary max-sm:text-md">
+          <p className="mx-auto mt-5 mb-0 w-full max-w-home-lede text-center text-hero-lede text-ink-secondary max-sm:text-md">
             Upvote what matters, follow along, and see what teams ship.
           </p>
-          <div id="hero-search-anchor" className="mt-8 w-full max-w-hero-search">
+          <div id="hero-search-anchor" className="mx-auto mt-8 w-full max-w-home-search">
             <HeroSearch boards={liveBoards} hubs={liveHubs} />
           </div>
           {chips.length >= 3 ? (
