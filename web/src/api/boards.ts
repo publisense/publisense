@@ -487,7 +487,79 @@ export function matchesName(name: string, q: string): boolean {
   return c.length >= 3 && compactName(name).includes(c);
 }
 
+/**
+ * Other names people search for a product: former names, nicknames, short forms.
+ * Keys are compact (see compactName); values are board slugs.
+ */
+export const SEARCH_ALIASES: Record<string, string> = {
+  notebooklm: 'gemini-notebook',
+  grammarly: 'superhuman',
+  twitter: 'x',
+  fb: 'facebook',
+  ig: 'instagram',
+  insta: 'instagram',
+  yt: 'youtube',
+  arena: 'lmarena',
+  cici: 'dola',
+  hailuo: 'minimax',
+  nousresearch: 'hermes-agent',
+  magnific: 'freepik',
+  windsurf: 'devin-desktop',
+  gpt: 'chatgpt',
+  bsky: 'bluesky',
+  whatsappweb: 'whatsapp',
+};
+
+/** Edit distance with adjacent swaps (optimal string alignment), stopping early past `max`. */
+export function editDistance(a: string, b: string, max = 2): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const prev2: number[] = new Array<number>(b.length + 1).fill(0);
+  let prev: number[] = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur: number[] = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2]! + 1);
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    for (let j = 0; j <= b.length; j++) prev2[j] = prev[j]!;
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
+/**
+ * A near miss on a product name ("Antigravty", "Discrod"): the compact query is within
+ * one typo of the compact name (two for 8+ characters), or of the name's start when the
+ * query is a few letters short of a long name. Queries under 4 characters never fuzzy-match.
+ */
+export function nearName(name: string, q: string): boolean {
+  const c = compactName(q);
+  if (c.length < 4) return false;
+  const n = compactName(name);
+  const max = c.length >= 8 ? 2 : 1;
+  if (editDistance(c, n, max) <= max) return true;
+  return n.length > c.length && editDistance(c, n.slice(0, c.length), max) <= max && c.length >= 5;
+}
+
 export function matchCatalogue(q: string, boards: Board[], hubs: Hub[]): { boards: Board[]; hubs: Hub[] } {
+  const strict = matchCatalogueStrict(q, boards, hubs);
+  const term = ilikeTerm(q);
+  const alias = SEARCH_ALIASES[compactName(term)];
+  const aliased = alias ? boards.filter((b) => isLive(b) && b.slug === alias && !strict.boards.includes(b)) : [];
+  if (strict.boards.length || strict.hubs.length || aliased.length) return { boards: [...aliased, ...strict.boards], hubs: strict.hubs };
+  // Nothing matched as typed: fall back to names one typo away.
+  return {
+    boards: boards.filter((b) => isLive(b) && nearName(b.name, term)).sort((a, b) => b.follower_count - a.follower_count || a.name.localeCompare(b.name)),
+    hubs: hubs.filter((h) => isProductFamily(h.boards.length) && nearName(h.name, term)),
+  };
+}
+
+function matchCatalogueStrict(q: string, boards: Board[], hubs: Hub[]): { boards: Board[]; hubs: Hub[] } {
   const term = ilikeTerm(q);
   if (term.length < 1) return { boards: [], hubs: [] };
   const matchedBoards = boards
