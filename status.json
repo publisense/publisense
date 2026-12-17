@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-16T06:00:11Z",
+  "generatedAt": "2026-12-17T06:00:31Z",
   "repo": {
     "openDecisions": [],
     "resolved": [
@@ -421,40 +421,40 @@
     ]
   },
   "live": {
-    "generatedAt": "2026-11-16T06:00:11Z",
+    "generatedAt": "2026-12-17T06:00:31Z",
     "site": {
       "status": 200,
-      "bundle": "/assets/index-CNj1wzua.js",
+      "bundle": "/assets/index-D6hLZZKW.js",
       "wwwRedirect": "308 → https://publisense.app/",
-      "checkedAt": "2026-11-16T06:00:11Z"
+      "checkedAt": "2026-12-17T06:00:31Z"
     },
     "data": {
       "counts": {
-        "board": 31,
-        "hub": 20,
-        "post": 191,
+        "board": 55,
+        "hub": 46,
+        "post": 358,
         "reply": 0,
         "vote": 0,
         "follow": "restricted",
-        "profile": 5,
+        "profile": 3,
         "status_event": 0
       },
       "trueCounts": {
-        "board": 32,
-        "hub": 21,
-        "post": 191,
+        "board": 59,
+        "hub": 46,
+        "post": 372,
         "reply": 0,
         "vote": 0,
-        "follow": 10,
-        "profile": 5,
+        "follow": 20,
+        "profile": 3,
         "status_event": 0
       },
       "fixtures": {
-        "posts": 191,
-        "imports": 191,
+        "posts": 372,
+        "imports": 372,
         "fromMembers": 0
       },
-      "authUsers": 5
+      "authUsers": 3
     },
     "auth": {
       "providers": [
@@ -472,13 +472,51 @@
       }
     },
     "github": {
-      "issues": [],
-      "prs": []
+      "issues": [
+        {
+          "number": 330,
+          "title": "Post-launch: three-tier business model (Free Ledger / Team Pro / Hub Growth) & billing roadmap"
+        },
+        {
+          "number": 318,
+          "title": "Launch: define measurable metrics and track the daily gate"
+        },
+        {
+          "number": 317,
+          "title": "Launch: Show HN + X / Product Hunt — Jan 26 + Feb 2 if gate passes; Feb 2 + Feb 9 if missed"
+        },
+        {
+          "number": 316,
+          "title": "Launch: upgrade Supabase to Pro for launch month"
+        },
+        {
+          "number": 315,
+          "title": "Launch: prepare launch assets"
+        },
+        {
+          "number": 314,
+          "title": "Launch: hit the Jan 25 exit gate"
+        },
+        {
+          "number": 313,
+          "title": "Launch: outreach, users first (Dec 7 to 20), then teams (Jan 4 to 22)"
+        },
+        {
+          "number": 312,
+          "title": "Launch: seed Wave 1 and Wave 2 boards to a 3–5 post floor"
+        }
+      ],
+      "prs": [
+        {
+          "number": 356,
+          "title": "chore(deps-dev): bump vite from 6.4.5 to 6.4.6 in /web"
+        }
+      ]
     },
     "deployedCommit": {
-      "sha": "e29a143",
+      "sha": "d059431",
       "state": "READY",
-      "createdAt": "2026-11-15T08:02:13.925Z"
+      "createdAt": "2026-12-17T04:34:17.802Z"
     },
     "unitTests": "unknown"
   }
