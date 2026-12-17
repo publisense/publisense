@@ -23,6 +23,8 @@ export interface ShareMeta {
   canonicalPath?: string;
   /** The page's own preview image (api/og.ts); without one the site-wide /og.png stays. */
   image?: { path: string; alt: string };
+  /** Keep the page out of search results (a board with no posts yet is a thin page). */
+  noindex?: boolean;
 }
 
 /**
@@ -55,8 +57,10 @@ export function shareTarget(pathname: string): { kind: 'board' | 'hub' | 'post' 
   return /^[a-z0-9-]{1,80}$/i.test(key) ? { kind: m[1] === 'b' ? 'board' : 'hub', key } : null;
 }
 
-export function boardMeta(b: { slug: string; name: string; tagline?: string | null }): ShareMeta {
+export function boardMeta(b: { slug: string; name: string; tagline?: string | null; post_count?: number | null }): ShareMeta {
   return {
+    // A board nobody has posted on yet stays out of search until its first post.
+    ...(b.post_count === 0 ? { noindex: true } : {}),
     // Worded for what people search ("<product> bug", "<product> feature request").
     title: `${b.name} feature requests & bugs · Publisense`,
     description: clip(
@@ -163,6 +167,9 @@ export function applyMeta(html: string, meta: ShareMeta): string {
     .replace(/(<meta property="og:image" content=")[^"]*(")/, (m, a: string, b: string) => (img ? `${a}${img}${b}` : m))
     .replace(/(<meta name="twitter:image" content=")[^"]*(")/, (m, a: string, b: string) => (img ? `${a}${img}${b}` : m))
     .replace(/(<meta property="og:image:alt" content=")[^"]*(")/, (m, a: string, b: string) => (alt ? `${a}${alt}${b}` : m));
+  if (meta.noindex && !/<meta name="robots"/.test(out)) {
+    out = out.replace('</head>', () => '<meta name="robots" content="noindex, follow" />\n</head>');
+  }
   if (PRERENDER_BLOCK.test(out)) {
     out = out.replace(PRERENDER_BLOCK, () => fallback);
   } else {
