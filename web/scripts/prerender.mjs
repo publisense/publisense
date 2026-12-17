@@ -14,7 +14,7 @@
  * go through `api/share.ts`, which swaps the `<!--prerender-start-->…<!--prerender-end-->`
  * block for entity-specific semantic HTML.
  */
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
@@ -31,6 +31,19 @@ const ABOUT_META = {
   description:
     'How Publisense works: public product feedback ranked by the people who use the software and answered directly by domain-verified teams.',
   url: 'https://publisense.app/about',
+};
+
+const TEAMS_META = {
+  title: 'Publisense for teams · Public feedback boards your users already use',
+  description:
+    'Claim your product’s public feedback board free. Triage bugs and feature requests ranked by votes, reply as your verified team, and tell every upvoter when it ships.',
+  url: 'https://publisense.app/teams',
+};
+
+const CONTACT_META = {
+  title: 'Contact sales · Publisense',
+  description: 'Talk to the Publisense team about Hub and Enterprise plans, migrations, security review and early access.',
+  url: 'https://publisense.app/contact',
 };
 
 function escapeAttr(s) {
@@ -87,10 +100,20 @@ async function main() {
 
     const homeMarkup = await mod.renderRoute('/');
     const aboutMarkup = await mod.renderRoute('/about');
+    const teamsMarkup = await mod.renderRoute('/teams');
+    const contactMarkup = await mod.renderRoute('/contact');
 
     writeFileSync(join(DIST, 'index.html'), injectRoot(shellHtml, homeMarkup));
     writeFileSync(join(DIST, 'about.html'), injectRoot(applyPageMeta(shellHtml, ABOUT_META), aboutMarkup));
-    console.log('prerender: wrote dist/index.html (/) and dist/about.html (/about)');
+    // /teams and /contact style themselves from a code-split stylesheet; link it in
+    // the prerendered file so the markup isn't unstyled before the JS chunk loads.
+    const teamsCss = readdirSync(join(DIST, 'assets')).find((f) => /^teams-[\w-]+\.css$/.test(f));
+    const marketingShell = teamsCss
+      ? shellHtml.replace('</head>', () => `  <link rel="stylesheet" href="/assets/${teamsCss}" />\n  </head>`)
+      : shellHtml;
+    writeFileSync(join(DIST, 'teams.html'), injectRoot(applyPageMeta(marketingShell, TEAMS_META), teamsMarkup));
+    writeFileSync(join(DIST, 'contact.html'), injectRoot(applyPageMeta(marketingShell, CONTACT_META), contactMarkup));
+    console.log('prerender: wrote dist/index.html (/), about.html, teams.html and contact.html');
   } finally {
     rmSync(SSR_DIR, { recursive: true, force: true });
   }
