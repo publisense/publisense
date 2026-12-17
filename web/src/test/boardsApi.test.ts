@@ -12,6 +12,8 @@ import {
   isSlug,
   matchCatalogue,
   matchesAll,
+  matchesName,
+  compactName,
   rankTrending,
   resolveHubSlug,
   searchAll,
@@ -300,6 +302,15 @@ describe('search', () => {
     expect(matchCatalogue('product planning', boards, hubs).boards.map((b) => b.id)).toEqual(['l']);
     expect(matchCatalogue('figjam', boards, [{ ...hubs[0]!, description: '' }]).hubs).toHaveLength(1); // a hub holding a matching board
     expect(matchesAll('Issue tracking', 'track iss')).toBe(true);
+  });
+
+  it('finds a product typed with spaces or punctuation ("Tik tok" finds TikTok)', () => {
+    const tt = [board({ id: 't', name: 'TikTok', tagline: 'Short videos' }), board({ id: 'g', name: 'Google AI Studio', tagline: 'Prototype with Gemini' })];
+    expect(compactName('Tik-tok ')).toBe('tiktok');
+    expect(matchCatalogue('Tik tok', tt, []).boards.map((b) => b.id)).toEqual(['t']);
+    expect(matchCatalogue('tik-tok', tt, []).boards.map((b) => b.id)).toEqual(['t']);
+    expect(matchCatalogue('googleai', tt, []).boards.map((b) => b.id)).toEqual(['g']);
+    expect(matchesName('TikTok', 't-k')).toBe(false); // compact query under 3 characters never fuzzy-matches
   });
 
   it('strips characters PostgREST and ilike treat specially', () => {
