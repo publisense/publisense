@@ -475,17 +475,29 @@ export async function searchAll(
   return { ...matchCatalogue(term, boardList, hubList), posts };
 }
 
+/** Letters and digits only, lowercased: "Tik tok", "tik-tok" and "TikTok" all become "tiktok". */
+export function compactName(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+/** Word match, or the query with spaces and punctuation dropped appears in the name ("Tik tok" finds TikTok). */
+export function matchesName(name: string, q: string): boolean {
+  if (matchesAll(name, q)) return true;
+  const c = compactName(q);
+  return c.length >= 3 && compactName(name).includes(c);
+}
+
 export function matchCatalogue(q: string, boards: Board[], hubs: Hub[]): { boards: Board[]; hubs: Hub[] } {
   const term = ilikeTerm(q);
   if (term.length < 1) return { boards: [], hubs: [] };
   const matchedBoards = boards
-    .filter((b) => isLive(b) && matchesAll(`${b.name} ${b.tagline}`, term))
+    .filter((b) => isLive(b) && (matchesAll(`${b.name} ${b.tagline}`, term) || matchesName(b.name, term)))
     .sort((a, b) => Number(matchesAll(b.name, term)) - Number(matchesAll(a.name, term)) || b.follower_count - a.follower_count || a.name.localeCompare(b.name));
   // A company answers to the names it used to have: searching "xAI" finds SpaceXSI (0030).
   const hubText = (h: Hub) => `${h.name} ${h.former_names.join(' ')} ${h.legal_name ?? ''} ${h.description}`;
   const matchedHubs = hubs
     .filter((h) => isProductFamily(h.boards.length))
-    .filter((h) => matchesAll(hubText(h), term) || h.boards.some((b) => matchesAll(b.name, term)))
+    .filter((h) => matchesAll(hubText(h), term) || matchesName(h.name, term) || h.boards.some((b) => matchesName(b.name, term)))
     .sort((a, b) => Number(matchesAll(b.name, term)) - Number(matchesAll(a.name, term)) || a.name.localeCompare(b.name));
   return { boards: matchedBoards, hubs: matchedHubs };
 }

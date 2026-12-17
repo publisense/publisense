@@ -421,7 +421,8 @@ export function SearchWell({
                   focusInput={() => modalInputRef.current?.focus()}
                   goSearch={goSearch}
                   go={(to, term) => {
-                    recordEvent('search_click');
+                    // What people search for and find (0079): the settled query rides on the click.
+                    recordEvent('search_click', q.trim() ? { meta: { q: q.trim() } } : undefined);
                     if (term) rememberSearch(term);
                     void navigate(to);
                     setQ('');
