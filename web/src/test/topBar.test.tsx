@@ -66,11 +66,8 @@ describe('TopBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post feedback' }));
     const authDialog = await screen.findByRole('dialog', { name: 'Post your feedback' });
     expect(within(authDialog).getByText('Already have an account?')).toBeTruthy();
-    expect(JSON.parse(window.localStorage.getItem('publisense:pending-auth-action') ?? '{}')).toMatchObject({
-      type: 'post',
-      board: 'cursor',
-      returnPath: '/b/cursor',
-    });
+    // Nothing is stored until the visitor submits (Google or email), so an abandoned dialog leaves no stale action.
+    expect(window.localStorage.getItem('publisense:pending-auth-action')).toBeNull();
 
     fireEvent.click(within(authDialog).getByRole('button', { name: 'Close' }));
     expect(window.localStorage.getItem('publisense:pending-auth-action')).toBeNull();
