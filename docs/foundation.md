@@ -60,7 +60,7 @@ The mockup drifted to 19 font sizes, 14 radii, about 100 raw hex values and 63 i
 
 Rules: cobalt is the **only** action colour. Green appears only on *Shipped*. Board colours come from data (`board.color`), never from CSS. Cards get a border and no shadow; elevation (menus, dialogs) is the only place shadows appear.
 
-**Type:** Plus Jakarta Sans for UI, JetBrains Mono for counts and code.
+**Type:** Inter for UI (since Dec 2026; Plus Jakarta Sans before), JetBrains Mono for counts and code.
 Scale: `--text-xs` 11 · `--text-sm` 12.5 · `--text-base` 14 · `--text-md` 15 · `--text-lg` 17 · `--text-xl` 20 · `--text-2xl` 24.
 Weights: 400, 500, 600, 700 (the mockup's 650 becomes 600).
 
