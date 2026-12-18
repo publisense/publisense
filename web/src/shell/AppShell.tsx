@@ -32,10 +32,13 @@ import { useShellLayout } from './layout';
  *   never mount NavRail.
  * - `rail: false` drops the right rail; column is `max-w-wide` or `max-w-content`.
  * - `fill: true` creates a one-screen-tall edge-to-edge workspace (Messages).
- * - `rail: false` (and not `fill`) puts SiteFooter under the page, on the wide frame
- *   whatever the column width, so it reads on one row as on Home.
- * - `chrome: 'site'` swaps app chrome for SiteHeader and SiteFooter (footer on the wide frame;
- *   the page itself stays on the reading column).
+ * - `rail: false` (and not `fill`) puts SiteFooter under the page for signed-out visitors,
+ *   on the wide frame whatever the column width, so it reads on one row as on Home.
+ *   Signed-in members get no footer on app pages (they reach About · Terms · Privacy from
+ *   the UserMenu, the RightRail's LegalLinks and the TabBar sheet). Until the viewer is
+ *   known (`ready`), the footer is held back, so a member never sees it flash in and out.
+ * - `chrome: 'site'` swaps app chrome for SiteHeader and SiteFooter (footer on the wide frame,
+ *   signed in or out; the page itself stays on the reading column).
  * - `chrome: 'bare'` renders the page alone (it draws its own header and footer).
  */
 export function AppShell() {
@@ -43,9 +46,11 @@ export function AppShell() {
   const onTheme = useCallback(() => toggle(), [toggle]);
   useShortcut('d', onTheme, { ctrl: true });
   const { pathname } = useLocation();
-  const { viewer } = useViewer();
+  const { viewer, ready } = useViewer();
   const { nav, rail, width, chrome, fill } = useShellLayout();
   const signedIn = Boolean(viewer);
+  // App pages show the site footer to signed-out visitors only, and only once that is known.
+  const showFooter = ready && !signedIn;
 
   useEffect(() => {
     // Board pages (/b/:slug) log their own page_view with boardId once the board loads;
@@ -105,9 +110,8 @@ export function AppShell() {
                 {rail ? <RightRail /> : null}
               </div>
               {!rail && !fill ? (
-                <div className="mt-auto max-sm:pb-tabbar">
-                  <SiteFooter />
-                </div>
+                // The wrapper stays without the footer, so content still clears the TabBar at sm.
+                <div className="mt-auto max-sm:pb-tabbar">{showFooter ? <SiteFooter /> : null}</div>
               ) : null}
             </div>
           </div>

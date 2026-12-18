@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../App';
@@ -205,10 +205,49 @@ describe('routes', () => {
     const main = document.getElementById('main')!;
     expect(main.className).toContain('max-w-content');
     expect(main.className).not.toContain('max-w-wide');
+    // Signed in, app pages carry no site footer.
+    expect(screen.queryByRole('contentinfo', { name: 'Site footer' })).toBeNull();
+  });
+
+  it.each(FOCUSED_NARROW)('%s signed out keeps the site footer on the wide frame under the narrow column', (path) => {
+    renderAt(path);
     // The footer under a narrow page still spans the wide frame, so it keeps one row.
     const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
     expect(footer.querySelector('.max-w-wide')).toBeTruthy();
     expect(footer.querySelector('.max-w-content')).toBeNull();
+  });
+
+  // The site footer is for signed-out visitors on app pages without a right rail; signed-in
+  // members reach About · Terms · Privacy from the UserMenu, RightRail and TabBar sheet.
+  const NO_RAIL_APP = ['/', '/categories', '/c/dev', '/notifications', '/settings', '/b/supabase/manage'];
+
+  it.each(NO_RAIL_APP)('%s has no site footer when signed in, but keeps the TabBar clearance at sm', (path) => {
+    renderAt(path, TEST_VIEWER);
+    expect(screen.queryByRole('contentinfo', { name: 'Site footer' })).toBeNull();
+    expect(document.querySelector('.max-sm\\:pb-tabbar')).toBeTruthy();
+    expect(screen.getAllByRole('navigation', { name: 'Primary' }).length).toBeGreaterThan(0);
+  });
+
+  it.each(NO_RAIL_APP)('%s keeps the site footer when signed out', (path) => {
+    renderAt(path, null);
+    const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
+    expect(footer.parentElement!.className).toContain('max-sm:pb-tabbar');
+  });
+
+  it.each(['/about', '/terms', '/privacy'])('%s keeps the site footer when signed in', (path) => {
+    renderAt(path, TEST_VIEWER);
+    expect(screen.getByRole('contentinfo', { name: 'Site footer' })).toBeTruthy();
+  });
+
+  it('a signed-in member still reaches About, Terms and Privacy from the account menu on a footer-less page', async () => {
+    renderAt('/', TEST_VIEWER);
+    expect(screen.queryByRole('contentinfo', { name: 'Site footer' })).toBeNull();
+    const header = screen.getByRole('banner');
+    fireEvent.click(within(header).getByRole('button', { name: `Account menu for ${TEST_VIEWER.name}` }));
+    for (const [name, href] of [['About', '/about'], ['Terms', '/terms'], ['Privacy', '/privacy']] as const) {
+      const item = await screen.findByRole('menuitem', { name });
+      expect(item.getAttribute('href')).toBe(href);
+    }
   });
 
   it.each(LANDING)('%s signed out uses TopBar without NavRail or sidebar toggle, with the landing content and footer', (path) => {
