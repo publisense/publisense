@@ -166,10 +166,11 @@ describe('user page', () => {
     expect(screen.getByRole('button', { name: 'Following' }).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('signed out, Follow asks you to sign in', async () => {
+  it('signed out, Follow opens Create account with Follow this person copy', async () => {
     renderAt('/u/jmwamba', false);
     fireEvent.click(await screen.findByRole('button', { name: 'Follow' }));
-    expect(await screen.findByRole('dialog', { name: /Sign in/ })).toBeTruthy();
+    const auth = await screen.findByRole('dialog', { name: 'Follow this person' });
+    expect(within(auth).getByText('Already have an account?')).toBeTruthy();
     expect(people.setUserFollow).not.toHaveBeenCalled();
   });
 

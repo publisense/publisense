@@ -450,10 +450,11 @@ describe('replies', () => {
     expect(box.value).toBe('');
   });
 
-  it('signed out, focusing the reply box opens sign-in', async () => {
+  it('signed out, focusing the reply box opens Create account with Join the conversation copy', async () => {
     renderPost(makePost(), { signedIn: false });
     fireEvent.focus(await screen.findByRole('textbox', { name: 'Add a reply' }));
-    expect(await screen.findByText(/Sign in to reply/)).toBeTruthy();
+    const auth = await screen.findByRole('dialog', { name: 'Join the conversation' });
+    expect(within(auth).getByText('Already have an account?')).toBeTruthy();
   });
 
   it('lets the author edit and delete their reply', async () => {

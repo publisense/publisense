@@ -61,7 +61,13 @@ export function FollowScopeButton({
       aria-label={`${on ? 'Following' : 'Follow'} ${name}${target === 'hub' ? ' hub' : ''}`}
       onClick={(e) => {
         e.stopPropagation();
-        if (!requireAuth(target === 'hub' ? 'follow hubs' : 'follow boards')) return;
+        if (
+          !requireAuth(target === 'hub' ? 'follow hubs' : 'follow boards', {
+            pendingAction: { type: 'follow', target, targetId: id, name },
+          })
+        ) {
+          return;
+        }
         const next = !on;
         follow.mutate(
           { target, id, on: next },

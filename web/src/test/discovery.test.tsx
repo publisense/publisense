@@ -446,10 +446,11 @@ describe('board page', () => {
     expect(boardKeys.board('pending-product')).toEqual(['board', 'pending-product']);
   });
 
-  it('asks a signed-out visitor to sign in to follow', async () => {
+  it('asks a signed-out visitor to create an account to follow', async () => {
     renderAt('/b/cursor');
     fireEvent.click(await screen.findByRole('button', { name: 'Follow Cursor' }));
-    expect(await screen.findByText(/Sign in to follow boards/)).toBeTruthy();
+    const auth = await screen.findByRole('dialog', { name: 'Follow this product' });
+    expect(within(auth).getByText('Already have an account?')).toBeTruthy();
     expect(boardsApi.setScopeFollow).not.toHaveBeenCalled();
   });
 

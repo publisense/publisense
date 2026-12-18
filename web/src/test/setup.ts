@@ -1,5 +1,6 @@
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { resetPendingAuthState } from '../lib/pendingAuthAction';
 
 // jsdom has no matchMedia; the theme and breakpoint hooks need one.
 if (typeof window !== 'undefined' && !window.matchMedia) {
@@ -20,6 +21,10 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
 
 afterEach(() => {
   cleanup();
-  if (typeof window !== 'undefined') window.localStorage.clear();
+  resetPendingAuthState();
+  if (typeof window !== 'undefined') {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  }
   if (typeof document !== 'undefined') document.documentElement.removeAttribute('data-theme');
 });

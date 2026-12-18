@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   ago,
@@ -290,17 +290,33 @@ function HomePostRow({ post }: { post: PostSummary & { voted?: boolean; followin
   const requireAuth = useRequireAuth();
   const { toast } = useToast();
   const vote = useVote(viewer?.id ?? null);
+  const [optimistic, setOptimistic] = useState(false);
+
+  useEffect(() => {
+    if (viewer && optimistic) setOptimistic(false);
+  }, [viewer, optimistic]);
+
   const b = post.board;
-  const voted = Boolean(post.voted);
+  const voted = Boolean(post.voted) || optimistic;
+  const count = post.vote_count + (optimistic && !post.voted ? 1 : 0);
   return (
     <article className={cx(CARD, CARD_HOVER, 'relative flex gap-4 p-4 max-sm:gap-3 max-sm:p-3')}>
       <button
         type="button"
         aria-pressed={voted}
-        aria-label={`${voted ? 'Remove upvote' : 'Upvote'}, ${post.vote_count} ${post.vote_count === 1 ? 'vote' : 'votes'}`}
+        aria-label={`${voted ? 'Remove upvote' : 'Upvote'}, ${count} ${count === 1 ? 'vote' : 'votes'}`}
         onClick={() => {
-          if (!requireAuth('upvote')) return;
-          const on = !voted;
+          if (!viewer) {
+            setOptimistic(true);
+            const revert = () => setOptimistic(false);
+            requireAuth('upvote', {
+              pendingAction: { type: 'upvote', postId: post.id },
+              onCancel: revert,
+              onPendingClose: revert,
+            });
+            return;
+          }
+          const on = !post.voted;
           vote.mutate(
             { post, on },
             {
@@ -317,7 +333,7 @@ function HomePostRow({ post }: { post: PostSummary & { voted?: boolean; followin
         )}
       >
         <Icon name="arrow-up" size={16} strokeWidth={1.8} />
-        {post.vote_count > 0 ? <span className="tabular-nums">{compactCount(post.vote_count)}</span> : null}
+        {count > 0 ? <span className="tabular-nums">{compactCount(count)}</span> : null}
       </button>
       <div className="min-w-0 flex-1">
         <p className="m-0 flex min-w-0 items-center gap-2 text-sm whitespace-nowrap text-ink-muted">

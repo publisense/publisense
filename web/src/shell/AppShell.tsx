@@ -7,6 +7,7 @@ import { AuthLinkErrorWatcher } from './AuthLinkErrorWatcher';
 import { RecoveryWatcher } from './RecoveryWatcher';
 import { HandleTakenNotice } from './HandleTakenNotice';
 import { OnboardingDialog } from './OnboardingDialog';
+import { PendingActionWatcher } from './PendingActionWatcher';
 import { PwaWatcher } from './PwaWatcher';
 import { useTheme } from '../lib/ThemeProvider';
 import { useShortcut } from '../lib/useShortcut';
@@ -67,6 +68,7 @@ export function AppShell() {
       <RecoveryWatcher />
       <AuthLinkErrorWatcher />
       <HandleTakenNotice />
+      <PendingActionWatcher />
       <OnboardingDialog />
       <PwaWatcher />
       <AddProductHost />

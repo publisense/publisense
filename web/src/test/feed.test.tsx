@@ -230,12 +230,16 @@ describe('signed-out landing', () => {
 });
 
 describe('voting', () => {
-  it('signed out, upvoting on the landing Top posts asks you to sign in and writes nothing', async () => {
+  it('signed out, upvoting on the landing Top posts opens Save your upvote, lights +1 locally, reverts on close, and writes nothing', async () => {
     homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ vote_count: 5 })]);
     renderApp({ path: '/' });
     fireEvent.click(await screen.findByRole('button', { name: /Upvote, 5 votes/ }));
-    expect(await screen.findByText(/Sign in to upvote/)).toBeTruthy();
+    const dialog = await screen.findByRole('dialog', { name: 'Save your upvote' });
+    expect(within(dialog).getByText('Sign up to add your vote and get notified when its status changes.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove upvote, 6 votes' }).getAttribute('aria-pressed')).toBe('true');
     expect(api.setVote).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: 'Upvote, 5 votes' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('signed in, upvoting on Home Top posts writes as the viewer and patches the row in place', async () => {

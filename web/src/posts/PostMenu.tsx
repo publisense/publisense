@@ -55,7 +55,7 @@ export function PostMenu({ post, onDeleted }: { post: Post; onDeleted?: () => vo
   };
 
   const toggleFollow = () => {
-    if (!requireAuth('follow posts')) return;
+    if (!requireAuth('follow posts', { pendingAction: { type: 'follow', target: 'post', targetId: post.id } })) return;
     const on = !post.following;
     follow.mutate(
       { post, on },
