@@ -43,6 +43,21 @@ describe('/teams marketing page', () => {
     expect(screen.queryByRole('complementary', { name: 'Sidebar' })).toBeNull();
   });
 
+  it('uses the site footer at the page width, with the in-page anchors in the top bar', async () => {
+    renderTeams();
+    await screen.findByRole('heading', { level: 1 });
+    const nav = screen.getByRole('navigation', { name: 'On this page' });
+    expect(within(nav).getByRole('link', { name: 'How it works' }).getAttribute('href')).toBe('#how');
+    expect(within(nav).getByRole('link', { name: 'Pricing' }).getAttribute('href')).toBe('#pricing');
+    expect(within(nav).getByRole('link', { name: 'FAQ' }).getAttribute('href')).toBe('#faq');
+    const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
+    expect(footer.querySelector('.max-w-landing')).toBeTruthy();
+    expect(within(footer).getByRole('link', { name: 'Feed' }).getAttribute('href')).toBe('/feed');
+    expect(within(footer).getByRole('link', { name: 'Pricing' }).getAttribute('href')).toBe('/teams#pricing');
+    expect(within(footer).queryByRole('link', { name: 'FAQ' })).toBeNull();
+    expect(within(footer).getAllByRole('link', { name: /Publisense on X/ })).toHaveLength(1);
+  });
+
   it('links "Find your product" to search and has no testimonials section', async () => {
     renderTeams();
     await screen.findByRole('heading', { level: 1 });

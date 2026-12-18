@@ -225,6 +225,8 @@ describe('routes', () => {
     expect(within(footer).queryByText('Publisense · Public feedback index')).toBeNull();
     expect(within(footer).queryByRole('button', { name: 'Claim a product' })).toBeNull();
     expect(within(footer).getByRole('link', { name: 'About' }).getAttribute('href')).toBe('/about');
+    expect(within(footer).getByRole('link', { name: 'Publisense on X (@publisensehq)' }).getAttribute('href')).toBe('https://x.com/publisensehq');
+    expect(footer.querySelector('.max-w-wide')).toBeTruthy();
   });
 
   // The site pages are standalone website pages: a header with brand, About · Terms · Privacy
@@ -243,8 +245,12 @@ describe('routes', () => {
     if (path === '/about' || path === '/terms' || path === '/privacy') {
       expect(within(legal).getByRole('link', { current: 'page' }).getAttribute('href')).toBe(path);
     }
-    expect(screen.getAllByRole('navigation', { name: 'Legal links' })).toHaveLength(1);
-    expect(screen.getByText('© 2026 Publisense').className).toContain('text-center');
+    expect(within(header).getAllByRole('navigation', { name: 'Legal links' })).toHaveLength(1);
+    // The same site footer as the app pages, lined up with the reading column.
+    const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
+    expect(within(footer).getByText('© 2026 Publisense')).toBeTruthy();
+    expect(within(footer).getByRole('link', { name: 'Claim a board' }).getAttribute('href')).toBe('/teams');
+    expect(footer.querySelector('.max-w-content')).toBeTruthy();
     const main = document.getElementById('main')!;
     expect(main.className).toContain('max-w-content');
     expect(main.className).not.toContain('max-w-wide');

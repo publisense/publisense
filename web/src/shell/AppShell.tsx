@@ -12,12 +12,12 @@ import { useTheme } from '../lib/ThemeProvider';
 import { useShortcut } from '../lib/useShortcut';
 import { useViewer } from '../lib/viewer';
 import { ClaimProvider } from '../claim/ClaimDialog';
-import { LandingFooter } from '../pages/LandingPage';
 import { ComposerProvider } from './composer';
 import { AddProductHost, AddProductProvider } from '../products/AddProductDialog';
 import { NavRail } from './NavRail';
 import { RightRail } from './RightRail';
-import { SiteFooter, SiteHeader } from './SiteHeader';
+import { SiteFooter } from './SiteFooter';
+import { SiteHeader } from './SiteHeader';
 import { TabBar } from './TabBar';
 import { TopBar } from './TopBar';
 import { useShellLayout } from './layout';
@@ -32,6 +32,7 @@ import { useShellLayout } from './layout';
  *   never mount NavRail.
  * - `rail: false` drops the right rail; column is `max-w-wide` or `max-w-content`.
  * - `fill: true` creates a one-screen-tall edge-to-edge workspace (Messages).
+ * - `rail: false` (and not `fill`) puts SiteFooter under the page, lined up with its column.
  * - `chrome: 'site'` swaps app chrome for SiteHeader and SiteFooter.
  * - `chrome: 'bare'` renders the page alone (it draws its own header and footer).
  */
@@ -78,7 +79,7 @@ export function AppShell() {
               <Outlet />
             </main>
           </div>
-          <SiteFooter />
+          <SiteFooter width="site" />
         </div>
       ) : (
         <div className={cx('flex flex-col bg-page text-ink', fill ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
@@ -103,7 +104,7 @@ export function AppShell() {
               </div>
               {!rail && !fill ? (
                 <div className="mt-auto max-sm:pb-tabbar">
-                  <LandingFooter />
+                  <SiteFooter width={width === 'narrow' ? 'narrow' : 'wide'} />
                 </div>
               ) : null}
             </div>

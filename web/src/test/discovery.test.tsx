@@ -11,12 +11,13 @@ import { CategoriesPage } from '../pages/CategoriesPage';
 import { CategoryPage } from '../pages/CategoryPage';
 import { HomePage } from '../pages/HomePage';
 import { HubPage } from '../pages/HubPage';
-import { LandingFooter, LandingPage } from '../pages/LandingPage';
+import { LandingPage } from '../pages/LandingPage';
 import { SearchPage } from '../pages/SearchPage';
 import { ClaimProvider } from '../claim/ClaimDialog';
 import { savePendingComposerIntent } from '../lib/postDraft';
 import { AddProductProvider } from '../products/AddProductDialog';
 import { ComposerProvider } from '../shell/composer';
+import { SiteFooter } from '../shell/SiteFooter';
 import { SearchWell } from '../shell/SearchWell';
 import { CURSOR, FIGJAM, FIGMA, FIGMA_HUB, makeBoard, makeSummary, SUPABASE } from './boardFixtures';
 import { makePost } from './postFixtures';
@@ -73,7 +74,7 @@ function renderAt(path: string, signedIn = false, client?: QueryClient) {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/well" element={<SearchWell />} />
             <Route path="/post/:id" element={<h1>Post page</h1>} />
-            <Route path="/landing" element={<><LandingPage /><LandingFooter /></>} />
+            <Route path="/landing" element={<><LandingPage /><SiteFooter /></>} />
             <Route path="/" element={<HomePage />} />
           </Routes>
         </AddProductProvider>

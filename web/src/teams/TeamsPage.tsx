@@ -11,7 +11,8 @@ import { HeroDemo } from './HeroDemo';
 import { EarlyAccessDialog } from './LeadForms';
 import { ClaimMock, CompanyMock, ShipMock, SoloMock, StartupMock, TriageMock } from './mocks';
 import { usePauseOffscreen, useReducedMotion, useReveal, useSpotlight } from './motion';
-import { BTN, SIZE, TeamsFooter, TeamsNav, type Size, type Variant } from './TeamsChrome';
+import { SiteFooter } from '../shell/SiteFooter';
+import { BTN, SIZE, TeamsNav, type Size, type Variant } from './TeamsChrome';
 import './teams.css';
 
 /*
@@ -967,7 +968,7 @@ export default function TeamsPage() {
         <Faq />
         <FinalCta />
       </main>
-      <TeamsFooter />
+      <SiteFooter width="landing" />
     </div>
   );
 }

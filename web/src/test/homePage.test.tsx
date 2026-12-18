@@ -4,9 +4,10 @@ import { Route, Routes } from 'react-router';
 import { rememberSearch } from '../api/boards';
 import type { Board } from '../api/boards';
 import { ClaimProvider } from '../claim/ClaimDialog';
-import { LandingFooter, LandingPage } from '../pages/LandingPage';
+import { LandingPage } from '../pages/LandingPage';
 import { AddProductProvider } from '../products/AddProductDialog';
 import { ComposerProvider } from '../shell/composer';
+import { SiteFooter } from '../shell/SiteFooter';
 import { CURSOR, FIGJAM, FIGMA, FIGMA_HUB, makeBoard, makeSummary, SUPABASE } from './boardFixtures';
 import { renderWith } from './renderApp';
 
@@ -50,7 +51,7 @@ function renderHome() {
               element={
                 <>
                   <LandingPage />
-                  <LandingFooter />
+                  <SiteFooter />
                 </>
               }
             />
