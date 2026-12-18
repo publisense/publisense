@@ -5,18 +5,19 @@ import type { QueryClient } from '@tanstack/react-query';
 import { rememberSearch } from '../api/boards';
 import { boardKeys, followKey } from '../api';
 import { purgeUserQueryCache, useViewer } from '../lib/viewer';
-import type { FeedPage, PopularPostSummary, Post } from '../api/posts';
+import type { FeedPage, Post } from '../api/posts';
 import { BoardPage } from '../pages/BoardPage';
 import { CategoriesPage } from '../pages/CategoriesPage';
 import { CategoryPage } from '../pages/CategoryPage';
 import { HomePage } from '../pages/HomePage';
 import { HubPage } from '../pages/HubPage';
-import { LandingFooter, LandingHeader, LandingPage } from '../pages/LandingPage';
+import { LandingPage } from '../pages/LandingPage';
 import { SearchPage } from '../pages/SearchPage';
 import { ClaimProvider } from '../claim/ClaimDialog';
 import { savePendingComposerIntent } from '../lib/postDraft';
 import { AddProductProvider } from '../products/AddProductDialog';
 import { ComposerProvider } from '../shell/composer';
+import { SiteFooter } from '../shell/SiteFooter';
 import { SearchWell } from '../shell/SearchWell';
 import { CURSOR, FIGJAM, FIGMA, FIGMA_HUB, makeBoard, makeSummary, SUPABASE } from './boardFixtures';
 import { makePost } from './postFixtures';
@@ -39,8 +40,11 @@ const postsApi = vi.hoisted(() => ({
   fetchPostList: vi.fn(),
   fetchRoadmap: vi.fn(),
   fetchChangelog: vi.fn(),
-  fetchPopularByStatus: vi.fn(),
   fetchWanted: vi.fn(),
+  fetchHomePosts: vi.fn(),
+  fetchJustShipped: vi.fn(),
+  fetchTopPostsOn: vi.fn(),
+  fetchPostSummary: vi.fn(),
   fetchSimilar: vi.fn(),
   createPost: vi.fn(),
   adminDeletePost: vi.fn(),
@@ -54,13 +58,6 @@ vi.mock('../api/moderation', async (importOriginal) => ({ ...(await importOrigin
 
 const page = (items: Post[], next: number | null = null): FeedPage => ({ items, next });
 const emptyRoadmap = { under_review: [], planned: [], in_progress: [], shipped: [] };
-const makePopular = (over: Partial<PopularPostSummary> = {}): PopularPostSummary => ({
-  ...makeSummary({ status: 'under_review' }),
-  has_official_reply: false,
-  voted: false,
-  following: false,
-  ...over,
-});
 
 function renderAt(path: string, signedIn = false, client?: QueryClient) {
   return renderWith(
@@ -77,7 +74,7 @@ function renderAt(path: string, signedIn = false, client?: QueryClient) {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/well" element={<SearchWell />} />
             <Route path="/post/:id" element={<h1>Post page</h1>} />
-            <Route path="/landing" element={<><LandingHeader /><LandingPage /><LandingFooter /></>} />
+            <Route path="/landing" element={<><LandingPage /><SiteFooter /></>} />
             <Route path="/" element={<HomePage />} />
           </Routes>
         </AddProductProvider>
@@ -107,7 +104,10 @@ beforeEach(() => {
   postsApi.fetchPostList.mockResolvedValue(page([makePost({ title: 'Composer drops edits' }), makePost({ title: 'Tab completion lag' })]));
   postsApi.fetchRoadmap.mockResolvedValue(emptyRoadmap);
   postsApi.fetchChangelog.mockResolvedValue([]);
-  postsApi.fetchPopularByStatus.mockResolvedValue([]);
+  postsApi.fetchHomePosts.mockResolvedValue([]);
+  postsApi.fetchJustShipped.mockResolvedValue([]);
+  postsApi.fetchTopPostsOn.mockResolvedValue([]);
+  postsApi.fetchPostSummary.mockResolvedValue(null);
   postsApi.fetchWanted.mockResolvedValue([]);
   postsApi.fetchSimilar.mockResolvedValue([]);
   postsApi.setVote.mockResolvedValue(undefined);
@@ -658,30 +658,44 @@ describe('header follower count', () => {
 });
 
 describe('signed-in discovery home', () => {
-  it('shows search trigger, trending, popular posts, hubs and categories, omitting Your products when following none', async () => {
+  it('shows the homepage search and the shared Home sections, omitting Your products when following none and the signed-out pitch', async () => {
     boardsApi.fetchTrending.mockResolvedValue([{ ...SUPABASE, recent: 3 }]);
-    postsApi.fetchPopularByStatus.mockResolvedValue([
-      makePopular({ title: 'Branching for preview databases', vote_count: 80, has_official_reply: true }),
-    ]);
+    postsApi.fetchHomePosts.mockResolvedValue([makeSummary({ id: 'p-h1', title: 'Branching for preview databases', vote_count: 80 })]);
     renderAt('/', true);
     expect((await screen.findByRole('heading', { level: 1, name: 'Home' })).className).toContain('sr-only');
-    expect(screen.getByRole('button', { name: 'Search products, posts, hubs' })).toBeTruthy();
+    // The homepage's inline search, not the old full-width palette trigger.
+    expect(screen.getByRole('combobox', { name: 'Search products or posts' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Search products, posts, hubs' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Your products' })).toBeNull();
-    // One board of activity: the section says what the rows are instead of claiming a ranking.
-    expect(await screen.findByRole('heading', { name: 'New this week' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Figma hub/ }).getAttribute('href')).toBe('/h/figma');
+    // Supabase had a post this week, so it leads the scroller and the title says so.
+    expect(await screen.findByRole('heading', { name: 'Trending products this week' })).toBeTruthy();
+    const scroller = screen.getByRole('list', { name: 'Trending products' });
+    expect(within(scroller).getAllByRole('article').map((a) => within(a).getAllByRole('link')[0]?.textContent)).toEqual([
+      'Supabase',
+      'Cursor',
+      'Figma',
+      'FigJam',
+    ]);
     expect(await screen.findByText('Branching for preview databases')).toBeTruthy();
-    expect(await screen.findByRole('heading', { name: 'Top feedback' })).toBeTruthy();
-    expect(screen.getByText(/Team replied/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Top posts' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Figma\b.*2 products/ }).getAttribute('href')).toBe('/h/figma');
     const cats = screen.getByRole('list', { name: 'Categories' });
     expect(within(cats).getByText('Code editors')).toBeTruthy();
     expect(within(cats).getByText('Design')).toBeTruthy();
     expect(within(cats).getByText('Dev platforms')).toBeTruthy();
-    expect(cats.textContent).not.toMatch(/\b\d+\s+products?\b/);
-    expect(screen.getByRole('link', { name: 'All categories →' }).getAttribute('href')).toBe('/categories');
+    expect(within(cats).getByRole('link', { name: /Design/ }).textContent).toContain('2 products');
+    // Members already get the digest; the sign-up pitch and For teams stay signed out.
+    expect(screen.queryByRole('heading', { name: 'Get the weekly digest' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'How it works' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Is your product here?' })).toBeNull();
+    // No dashed "Can't find a product? Add it" box: adding lives in the search dropdown.
+    expect(screen.queryByRole('button', { name: 'Add it' })).toBeNull();
+    const input = screen.getByRole('combobox', { name: 'Search products or posts' });
+    fireEvent.change(input, { target: { value: 'Zzyzx Notes' } });
+    expect(await screen.findByRole('option', { name: /Can’t find it\? Add “Zzyzx Notes” as a product/ })).toBeTruthy();
   });
 
-  it('shows Your products strip above Trending when following boards or hubs, with Following feed shortcut and expand toggle', async () => {
+  it('shows Your products above Trending when following boards or hubs, with Following feed shortcut and expand toggle', async () => {
     const extraBoards = Array.from({ length: 6 }, (_, i) =>
       makeBoard({ id: `b-extra-${i}`, slug: `extra-${i}`, name: `Extra ${i}`, post_count: 20 - i, follower_count: 5 }),
     );
@@ -695,10 +709,10 @@ describe('signed-in discovery home', () => {
     );
     renderAt('/', true);
     const heading = await screen.findByRole('heading', { name: 'Your products' });
-    const trendingHeading = await screen.findByRole('heading', { name: 'Most active' });
+    const trendingHeading = await screen.findByRole('heading', { name: 'Popular products' });
     // Your products appears above Trending in document order.
     expect(heading.compareDocumentPosition(trendingHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'See posts →' }).getAttribute('href')).toBe('/feed?scope=following');
+    expect(screen.getByRole('link', { name: 'See posts' }).getAttribute('href')).toBe('/feed?scope=following');
 
     const strip = screen.getByRole('list', { name: 'Your followed products' });
     expect(within(strip).getAllByRole('link')).toHaveLength(6);
@@ -711,96 +725,49 @@ describe('signed-in discovery home', () => {
     expect(within(strip).getAllByRole('link')).toHaveLength(6);
   });
 
-  it('shows Trending fallback on signed-in / without + Add a missing product in the section header', async () => {
-    boardsApi.fetchTrending.mockResolvedValue([]);
-    renderAt('/', true);
-    expect(await screen.findByRole('heading', { name: 'Most active' })).toBeTruthy();
-    const trendingList = screen.getByRole('list', { name: 'Most active products' });
-    expect(within(trendingList).getAllByRole('article').map((a) => within(a).getAllByRole('link')[0]?.textContent)).toEqual([
-      'Cursor',
-      'Supabase',
-      'Figma',
-      'FigJam',
+  it('switches Top posts tabs, upvotes as the viewer, and opens the Categories page from See all', async () => {
+    postsApi.fetchHomePosts.mockResolvedValue([
+      makeSummary({ id: 'p-new', title: 'Newest item', vote_count: 0, created_at: new Date().toISOString() }),
     ]);
-    expect(screen.queryByRole('button', { name: '+ Add a missing product' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add it' })).toBeTruthy();
-  });
-
-  it('switches Popular posts status tabs (including Open), upvotes optimistically, omits Browse all posts, and opens Categories page from All categories link', async () => {
-    postsApi.fetchPopularByStatus.mockImplementation(async (status: string) => {
-      if (status === 'open') return [makePopular({ id: 'p-op', title: 'Open item', status: 'open', vote_count: 10 })];
-      if (status === 'under_review') return [makePopular({ id: 'p-ur', title: 'Review item', vote_count: 15 })];
-      if (status === 'planned') return [makePopular({ id: 'p-pl', title: 'Planned item', status: 'planned', vote_count: 25 })];
-      if (status === 'shipped') return [makePopular({ id: 'p-sh', title: 'Shipped item', status: 'shipped', vote_count: 40 })];
-      return [];
-    });
     postsApi.fetchWanted.mockResolvedValue([makeSummary({ id: 'p-w1', title: 'Wanted request', vote_count: 40 })]);
     const { router } = renderAt('/', true);
-    expect(await screen.findByText('Open item')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Open' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.queryByRole('button', { name: 'Browse all posts →' })).toBeNull();
+    expect(await screen.findByRole('tab', { name: 'Most wanted' })).toBeTruthy();
+    expect(postsApi.fetchHomePosts).toHaveBeenCalledWith(60, TEST_VIEWER.id);
+    expect(postsApi.fetchWanted).toHaveBeenCalledWith(20, TEST_VIEWER.id);
 
-    // Upvote from Popular posts works optimistically
-    fireEvent.click(screen.getByRole('button', { name: 'Upvote, 10 votes' }));
-    expect(await screen.findByRole('button', { name: 'Remove upvote, 11 votes' })).toBeTruthy();
-    expect(postsApi.setVote).toHaveBeenCalledWith('p-op', TEST_VIEWER.id, true);
+    fireEvent.click(screen.getByRole('tab', { name: 'Most wanted' }));
+    const panel = await screen.findByRole('tabpanel', { name: 'Most wanted' });
+    expect(within(panel).getByText('Wanted request')).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Upvote, 40 votes' }));
+    expect(await within(panel).findByRole('button', { name: 'Remove upvote, 41 votes' })).toBeTruthy();
+    expect(postsApi.setVote).toHaveBeenCalledWith('p-w1', TEST_VIEWER.id, true);
 
-    // Switch status tabs
-    fireEvent.click(screen.getByRole('tab', { name: 'Planned' }));
-    expect(await screen.findByText('Planned item')).toBeTruthy();
-    expect(postsApi.fetchPopularByStatus).toHaveBeenCalledWith('planned', TEST_VIEWER.id, 6);
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Shipped' }));
-    expect(await screen.findByText('Shipped item')).toBeTruthy();
-    const shippedPanel = screen.getByRole('tabpanel', { name: 'Shipped' });
-    expect(within(shippedPanel).getByText('Shipped')).toBeTruthy();
-
-    // All categories → navigates to the /categories directory (only categories with live products)
-    fireEvent.click(screen.getByRole('link', { name: 'All categories →' }));
+    const categories = screen.getByRole('region', { name: 'Browse by category' });
+    fireEvent.click(within(categories).getByRole('link', { name: 'See all' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/categories'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Categories' })).toBeTruthy();
-    expect(screen.queryByText(/\b\d+\s+categor(?:y|ies)\b/i)).toBeNull();
     const allCats = screen.getByRole('list', { name: 'Categories' });
     expect(within(allCats).getAllByRole('link')).toHaveLength(3);
     expect(within(allCats).getByRole('link', { name: /Dev platforms/ }).getAttribute('href')).toBe('/c/dev');
     expect(within(allCats).queryByRole('link', { name: /Travel/ })).toBeNull();
   });
 
-  it('defaults Popular posts to the first non-empty tab and hides the section when every tab is empty', async () => {
-    postsApi.fetchPopularByStatus.mockImplementation(async (status: string) =>
-      status === 'planned' ? [makePopular({ id: 'p-pl', title: 'Planned item', status: 'planned', vote_count: 12 })] : [],
-    );
-    const populated = renderAt('/', true);
-    expect(await screen.findByText('Planned item')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Planned' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.queryByRole('tab', { name: 'Open' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Shipped' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'All feedback →' }).getAttribute('href')).toBe('/feed');
-    populated.unmount();
-
-    postsApi.fetchPopularByStatus.mockImplementation(async (status: string) =>
-      status === 'open' ? [makePopular({ id: 'p-op-only', title: 'Only open item', status: 'open', vote_count: 0 })] : [],
-    );
-    const openOnly = renderAt('/', true);
-    expect(await screen.findByText('Only open item')).toBeTruthy();
-    expect(screen.queryByRole('tablist', { name: 'Posts by status' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Open' })).toBeNull();
-    openOnly.unmount();
-
-    postsApi.fetchPopularByStatus.mockResolvedValue([]);
+  it('leaves Top posts out when there are no posts, keeping the rail', async () => {
     renderAt('/', true);
     await screen.findByRole('list', { name: 'Categories' });
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Top feedback' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Top posts' })).toBeNull());
+    expect(screen.getByRole('complementary', { name: 'More on Publisense' })).toBeTruthy();
   });
 
-  it('omits the category chip toolbar under Search and opens category cards on a dedicated page', async () => {
+  it('opens category cards on a dedicated page whose board cards leave out the category', async () => {
     const { router } = renderAt('/', true);
     const cats = await screen.findByRole('list', { name: 'Categories' });
-    expect(screen.queryByRole('toolbar', { name: 'Categories' })).toBeNull();
     fireEvent.click(within(cats).getByRole('link', { name: /Dev platforms/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/dev'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Dev platforms' })).toBeTruthy();
-    expect(screen.queryByText(/\b\d+\s+products?\b/i)).toBeNull();
+    const card = await screen.findByRole('article');
+    expect(within(card).getByRole('link', { name: /Supabase/ }).getAttribute('href')).toBe('/b/supabase');
+    expect(card.textContent).not.toContain('Dev platforms');
   });
 
   it('renders empty and unknown category pages cleanly', async () => {
@@ -813,52 +780,25 @@ describe('signed-in discovery home', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Category not found' })).toBeTruthy();
   });
 
-  it('leaves out a hub with a single live product', async () => {
+  it('leaves out a company with a single live product', async () => {
     boardsApi.fetchHubs.mockResolvedValue([{ ...FIGMA_HUB, boards: [FIGMA] }]);
     renderAt('/', true);
     await screen.findByRole('list', { name: 'Categories' });
-    expect(screen.queryByRole('heading', { name: 'Hubs' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Companies on Publisense' })).toBeNull();
   });
 
-  it('shows Recently added products on Home and Landing, newest first, without repeating Trending or Most active', async () => {
-    const newest = makeBoard({ id: 'b-new-1', slug: 'linear', name: 'Linear', post_count: 0, follower_count: 0, created_at: '2026-11-22T10:00:00.000Z' });
-    const olderNew = makeBoard({ id: 'b-new-2', slug: 'raycast', name: 'Raycast', post_count: 0, follower_count: 0, created_at: '2026-11-20T10:00:00.000Z' });
+  it('lists the newest boards in New on Publisense', async () => {
+    const newest = makeBoard({ id: 'b-new-1', slug: 'linear', name: 'Linear', post_count: 0, follower_count: 0, created_at: new Date(Date.now() - 86400_000).toISOString() });
+    const olderNew = makeBoard({ id: 'b-new-2', slug: 'raycast', name: 'Raycast', post_count: 0, follower_count: 0, created_at: new Date(Date.now() - 3 * 86400_000).toISOString() });
     boardsApi.fetchBoards.mockResolvedValue([CURSOR, SUPABASE, FIGMA, FIGJAM, olderNew, newest]);
-
-    const signedIn = renderAt('/', true);
-    expect(await screen.findByRole('heading', { name: 'Recently added' })).toBeTruthy();
-    const homeList = screen.getByRole('list', { name: 'Recently added products' });
-    expect(within(homeList).getAllByRole('article').map((a) => within(a).getAllByRole('link')[0]?.textContent)).toEqual(['Linear', 'Raycast']);
-    signedIn.unmount();
-
-    renderAt('/landing');
-    expect(await screen.findByRole('heading', { name: 'Recently added' })).toBeTruthy();
-    const landingList = screen.getByRole('list', { name: 'Recently added products' });
-    expect(within(landingList).getAllByRole('article').map((a) => within(a).getAllByRole('link')[0]?.textContent)).toEqual(['Linear', 'Raycast']);
+    renderAt('/', true);
+    const card = await screen.findByRole('region', { name: 'New on Publisense' });
+    const names = within(card).getAllByRole('link').map((l) => l.textContent);
+    expect(names.slice(0, 2)).toEqual(['Linear', 'Raycast']);
   });
 });
 
 describe('landing page & auth handoff', () => {
-  it('shows Trending fallback when nothing is trending, without hero category chips, plus Popular posts, Claim band, Hubs and Categories', async () => {
-    postsApi.fetchPopularByStatus.mockImplementation(async (status: string) =>
-      status === 'open' ? [makePopular({ id: 'p-land', title: 'Landing popular open post', status: 'open' })] : [],
-    );
-    renderAt('/landing');
-    expect(await screen.findByRole('heading', { name: 'Most active' })).toBeTruthy();
-    expect(screen.queryByRole('toolbar', { name: 'Categories' })).toBeNull();
-    const active = screen.getByRole('list', { name: 'Most active products' });
-    expect(within(active).getAllByRole('article').map((a) => within(a).getAllByRole('link')[0]?.textContent)).toEqual(['Cursor', 'Supabase', 'Figma', 'FigJam']);
-    expect(await screen.findByRole('heading', { name: 'Top feedback' })).toBeTruthy();
-    expect(screen.getByText('Landing popular open post')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Building one of these products?' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Hubs' })).toBeTruthy();
-    const cats = screen.getByRole('list', { name: 'Categories' });
-    expect(screen.getByRole('link', { name: 'All categories →' }).getAttribute('href')).toBe('/categories');
-    expect(within(cats).getByRole('link', { name: /Dev platforms/ }).getAttribute('href')).toBe('/c/dev');
-    expect(cats.textContent).not.toMatch(/\b\d+\s+products?\b/);
-    expect(screen.getByRole('contentinfo', { name: 'Site footer' })).toBeTruthy();
-  });
-
   it('retries CategoriesPage on load error and lists populated categories', async () => {
     boardsApi.fetchBoards.mockRejectedValueOnce(new Error('network down'));
     renderAt('/categories');
@@ -870,35 +810,7 @@ describe('landing page & auth handoff', () => {
     expect(within(cats).getAllByRole('link')).toHaveLength(3);
   });
 
-  it('hides Popular posts on the landing page when every status tab is empty', async () => {
-    postsApi.fetchPopularByStatus.mockResolvedValue([]);
-    renderAt('/landing');
-    expect(await screen.findByRole('heading', { name: 'Most active' })).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Top feedback' })).toBeNull());
-  });
-
-  it('switches to Trending this week when boards have recent activity', async () => {
-    boardsApi.fetchTrending.mockResolvedValue([
-      { ...CURSOR, recent: 4 },
-      { ...SUPABASE, recent: 2 },
-      { ...FIGMA, recent: 1 },
-    ]);
-    renderAt('/landing');
-    expect(await screen.findByRole('heading', { name: 'Trending this week' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Most active' })).toBeNull();
-  });
-
-  it('saves pending composer intent on signed-out Share a post click, clears on cancel, and resumes when signed in', async () => {
-    const first = renderAt('/landing');
-    fireEvent.click(await screen.findByRole('button', { name: 'Post it' }));
-    const authDialog = await screen.findByRole('dialog', { name: 'Sign in to Publisense' });
-    expect(within(authDialog).getByText(/Sign in to post feedback/)).toBeTruthy();
-    expect(window.localStorage.getItem('publisense:pending-composer')).toBeTruthy();
-
-    fireEvent.click(within(authDialog).getByRole('button', { name: 'Close' }));
-    expect(window.localStorage.getItem('publisense:pending-composer')).toBeNull();
-    first.unmount();
-
+  it('resumes a saved composer intent once signed in', async () => {
     savePendingComposerIntent({ board: 'cursor', title: 'Offline support' });
     renderAt('/landing', true);
     const composer = await screen.findByRole('dialog', { name: 'Post feedback' });

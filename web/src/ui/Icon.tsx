@@ -50,6 +50,14 @@ const PATHS = {
   'chevrons-up-down': <path d="M7 10l5-5 5 5M7 14l5 5 5-5" />,
   'arrow-left': <path d="M19 12H5M12 19l-7-7 7-7" />,
   'arrow-up': <path d="M12 19V5M5 12l7-7 7 7" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  trending: <path d="m3 17 6-6 4 4 8-8M14 7h7v7" />,
+  'arrow-right': <path d="M5 12h14M13 6l6 6-6 6" />,
   'arrow-up-right': <path d="M7 17 17 7M8 7h9v9" />,
   globe: (
     <>

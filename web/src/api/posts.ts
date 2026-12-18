@@ -736,11 +736,17 @@ export async function fetchChangelog(boardIds: string[], limit = 100): Promise<C
     )
     .order('at', { ascending: false });
   if (ev.error) throw ev.error;
-  const shippedAt = new Map<string, string>();
-  for (const e of (ev.data ?? []) as Array<{ post_id: string; at: string }>) {
-    if (!shippedAt.has(e.post_id)) shippedAt.set(e.post_id, e.at);
-  }
+  const shippedAt = latestShippedAt(ev.data);
   return groupChangelog(posts.map((p) => ({ ...p, shipped_at: shippedAt.get(p.id) ?? p.created_at })));
+}
+
+/** Each post's latest move to Shipped, from status_event rows ordered newest first. */
+function latestShippedAt(rows: unknown[] | null): Map<string, string> {
+  const at = new Map<string, string>();
+  for (const e of (rows ?? []) as Array<{ post_id: string; at: string }>) {
+    if (!at.has(e.post_id)) at.set(e.post_id, e.at);
+  }
+  return at;
 }
 
 export function groupChangelog(posts: Array<PostSummary & { shipped_at: string }>): ChangelogEntry[] {
@@ -759,8 +765,8 @@ export function groupChangelog(posts: Array<PostSummary & { shipped_at: string }
 
 const LIVE_SUMMARY_SELECT = `id, board_id, title, type, status, vote_count, reply_count, created_at, board:board!board_id!inner(${BOARD})`;
 
-/** Most upvoted open and under-review requests across live boards (Home "Most wanted"). */
-export async function fetchWanted(limit = 20): Promise<PostSummary[]> {
+/** Most upvoted open and under-review requests across live boards (Home "Most wanted", the search palette). */
+export async function fetchWanted(limit = 20, viewerId: string | null = null): Promise<Array<PostSummary & Partial<ViewerFlags>>> {
   const { data, error } = await getSupabase()
     .from('post')
     .select(LIVE_SUMMARY_SELECT)
@@ -771,17 +777,33 @@ export async function fetchWanted(limit = 20): Promise<PostSummary[]> {
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return (data ?? []) as unknown as PostSummary[];
+  return withViewerFlags((data ?? []) as unknown as PostSummary[], viewerId);
 }
 
-export const POPULAR_STATUSES = ['open', 'under_review', 'planned', 'in_progress', 'shipped'] as const;
-export type PopularStatus = (typeof POPULAR_STATUSES)[number];
-
-/** Compact post row enriched with official-reply presence and viewer vote/follow state for Popular posts tabs. */
-export interface PopularPostSummary extends PostSummary {
-  has_official_reply: boolean;
+/** The signed-in viewer's own state on a post summary; absent signed out. */
+interface ViewerFlags {
   voted: boolean;
   following: boolean;
+}
+
+/**
+ * Add the viewer's upvote and follow state to post summaries, so a list can show what
+ * they already upvoted and the upvote button patches it in place. Signed out the rows
+ * come back unchanged.
+ */
+export async function withViewerFlags<T extends PostSummary>(rows: T[], viewerId: string | null): Promise<Array<T & Partial<ViewerFlags>>> {
+  if (!viewerId || rows.length === 0) return rows;
+  const sb = getSupabase();
+  const ids = rows.map((r) => r.id);
+  const [votes, follows] = await Promise.all([
+    sb.from('vote').select('post_id').eq('user_id', viewerId).in('post_id', ids),
+    sb.from('follow').select('target_id').eq('user_id', viewerId).eq('target', 'post').in('target_id', ids),
+  ]);
+  if (votes.error) throw votes.error;
+  if (follows.error) throw follows.error;
+  const voted = new Set(((votes.data ?? []) as Array<{ post_id: string }>).map((v) => v.post_id));
+  const followed = new Set(((follows.data ?? []) as Array<{ target_id: string }>).map((f) => f.target_id));
+  return rows.map((r) => ({ ...r, voted: voted.has(r.id), following: followed.has(r.id) }));
 }
 
 /**
@@ -813,52 +835,98 @@ export function diversifyByBoard<T extends { board_id: string }>(rows: T[], limi
   return picked;
 }
 
-/** Most upvoted live posts in a single team status across live boards, with official-reply and viewer vote flags. */
-export async function fetchPopularByStatus(
-  status: PopularStatus,
-  viewerId: string | null,
-  limit = 6,
-): Promise<PopularPostSummary[]> {
-  const sb = getSupabase();
-  const { data, error } = await sb
+
+// ------------------------------------------------------------------ Home (signed out and signed in)
+
+/** A shipped post with when it shipped and the team's latest note on it. */
+export interface ShippedItem {
+  post: PostSummary;
+  shipped_at: string;
+  /** The latest top-level official reply, quoted as the team note; null when the team said nothing. */
+  note: string | null;
+}
+
+/** The newest live posts on live boards (Home's Top posts: Trending and New are ranked from these). */
+export async function fetchHomePosts(limit = 60, viewerId: string | null = null): Promise<Array<PostSummary & Partial<ViewerFlags>>> {
+  const { data, error } = await getSupabase()
     .from('post')
     .select(LIVE_SUMMARY_SELECT)
     .eq('board.status', 'live')
-    .eq('status', status)
     .is('hidden_at', null)
-    .order('vote_count', { ascending: false })
+    .neq('status', 'merged')
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
-    .limit(limit * 4);
+    .limit(limit);
   if (error) throw error;
-  const rows = diversifyByBoard((data ?? []) as unknown as PostSummary[], limit);
-  if (rows.length === 0) return [];
-  const ids = rows.map((r) => r.id);
-  const [votes, follows, officials] = await Promise.all([
-    viewerId ? sb.from('vote').select('post_id').eq('user_id', viewerId).in('post_id', ids) : Promise.resolve({ data: [], error: null }),
-    viewerId
-      ? sb.from('follow').select('target_id').eq('user_id', viewerId).eq('target', 'post').in('target_id', ids)
-      : Promise.resolve({ data: [], error: null }),
+  return withViewerFlags((data ?? []) as unknown as PostSummary[], viewerId);
+}
+
+/**
+ * Posts that moved to Shipped within `days`, newest move first, with the team's note.
+ * Reads status_event (the timeline the board changelog uses), then the posts, then
+ * their latest official replies.
+ */
+export async function fetchJustShipped(days = 90, now: Date = new Date()): Promise<ShippedItem[]> {
+  const sb = getSupabase();
+  const since = new Date(now.getTime() - days * 86400_000).toISOString();
+  const ev = await sb.from('status_event').select('post_id, at').eq('to', 'shipped').gte('at', since).order('at', { ascending: false }).limit(60);
+  if (ev.error) throw ev.error;
+  const shippedAt = latestShippedAt(ev.data);
+  const ids = [...shippedAt.keys()];
+  if (ids.length === 0) return [];
+  const [posts, notes] = await Promise.all([
+    sb.from('post').select(LIVE_SUMMARY_SELECT).eq('board.status', 'live').eq('status', 'shipped').is('hidden_at', null).in('id', ids),
     sb
       .from('reply')
-      .select('post_id')
+      .select('post_id, body, created_at')
       .eq('is_official', true)
       .is('parent_id', null)
       .is('hidden_at', null)
-      .in('post_id', ids),
+      .in('post_id', ids)
+      .order('created_at', { ascending: false }),
   ]);
-  if (votes.error) throw votes.error;
-  if (follows.error) throw follows.error;
-  if (officials.error) throw officials.error;
-  const voted = new Set(((votes.data ?? []) as Array<{ post_id: string }>).map((v) => v.post_id));
-  const followed = new Set(((follows.data ?? []) as Array<{ target_id: string }>).map((f) => f.target_id));
-  const hasOfficial = new Set(((officials.data ?? []) as Array<{ post_id: string }>).map((r) => r.post_id));
-  return rows.map((r) => ({
-    ...r,
-    has_official_reply: hasOfficial.has(r.id),
-    voted: voted.has(r.id),
-    following: followed.has(r.id),
-  }));
+  if (posts.error) throw posts.error;
+  if (notes.error) throw notes.error;
+  const note = new Map<string, string>();
+  for (const r of (notes.data ?? []) as Array<{ post_id: string; body: string }>) {
+    if (!note.has(r.post_id)) note.set(r.post_id, r.body);
+  }
+  return ((posts.data ?? []) as unknown as PostSummary[])
+    .map((post) => ({ post, shipped_at: shippedAt.get(post.id) ?? post.created_at, note: note.get(post.id) ?? null }))
+    .sort((a, b) => (a.shipped_at < b.shipped_at ? 1 : a.shipped_at > b.shipped_at ? -1 : 0));
+}
+
+/** The top live posts on a set of boards (Home's Category spotlight): most upvoted, then most replied, then newest. */
+export async function fetchTopPostsOn(boardIds: string[], limit = 3): Promise<PostSummary[]> {
+  if (boardIds.length === 0) return [];
+  const { data, error } = await getSupabase()
+    .from('post')
+    .select(LIVE_SUMMARY_SELECT)
+    .eq('board.status', 'live')
+    .in('board_id', boardIds)
+    .is('hidden_at', null)
+    .neq('status', 'merged')
+    .order('vote_count', { ascending: false })
+    .order('reply_count', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data ?? []) as unknown as PostSummary[];
+}
+
+/** One live post as a summary (Home's Editor's pick), or null when it is gone, hidden or merged. */
+export async function fetchPostSummary(id: string): Promise<PostSummary | null> {
+  if (!isPostId(id)) return null;
+  const { data, error } = await getSupabase()
+    .from('post')
+    .select(LIVE_SUMMARY_SELECT)
+    .eq('board.status', 'live')
+    .eq('id', id)
+    .is('hidden_at', null)
+    .neq('status', 'merged')
+    .maybeSingle();
+  if (error) throw error;
+  return (data as unknown as PostSummary | null) ?? null;
 }
 
 // ------------------------------------------------------------------ similar posts (composer)

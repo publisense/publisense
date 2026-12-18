@@ -2,13 +2,12 @@ import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { cx } from '../lib/cx';
 import { useViewer } from '../lib/viewer';
-import { BrandSymbol } from '../shell/BrandMark';
 import { HeaderFrame, headerNavLink } from '../shell/HeaderFrame';
 import { useAuthDialog } from '../shell/auth';
 import { IconButton } from '../ui';
 import { useScrolledPast } from './motion';
 
-/* Top bar, footer and button styles shared by /teams and /contact. */
+/* Top bar and button styles shared by /teams and /contact (the footer is shell/SiteFooter). */
 
 const BTN_BASE =
   'tm-btn inline-flex items-center justify-center gap-2 rounded-md border font-semibold whitespace-nowrap no-underline select-none';
@@ -147,91 +146,3 @@ export function TeamsNav({ base = '', showContact = true }: { base?: string; sho
     </>
   );
 }
-
-type FooterLink = { label: string; to?: string; href?: string };
-
-const FOOTER_COLUMNS: Array<{ title: string; links: FooterLink[] }> = [
-  {
-    title: 'Product',
-    links: [
-      { label: 'How it works', href: '#how' },
-      { label: 'Pricing', href: '#pricing' },
-      { label: 'FAQ', href: '#faq' },
-      { label: 'Open Publisense', to: '/' },
-    ],
-  },
-  {
-    title: 'Company',
-    links: [
-      { label: 'About', to: '/about' },
-      { label: 'Contact sales', to: '/contact' },
-    ],
-  },
-  {
-    title: 'Legal',
-    links: [
-      { label: 'Terms', to: '/terms' },
-      { label: 'Privacy', to: '/privacy' },
-    ],
-  },
-];
-
-const FOOTER_LINK = 'whitespace-nowrap text-base text-ink-secondary no-underline transition-colors duration-120 hover:text-ink';
-
-/** The /teams footer, shared with /contact. */
-export function TeamsFooter({ base = '' }: { base?: string }) {
-  return (
-    <footer aria-label="Site footer" className="border-t border-line">
-      <div className="mx-auto flex w-full max-w-landing justify-between gap-8 px-7 py-10 max-md:flex-col max-sm:px-4 max-sm:py-8">
-        <div className="flex flex-col items-start gap-4">
-          <Link to="/" aria-label="Publisense home" className="flex items-center gap-2 text-ink no-underline">
-            <BrandSymbol />
-            <span className="text-lg font-bold">Publisense</span>
-          </Link>
-          <p className="m-0 max-w-footer-blurb text-base text-ink-secondary">Public feedback boards where users post, upvote, and hear back from your team.</p>
-        </div>
-        {/* Link columns hug the right edge, so the last one lines up with the X icon below. */}
-        <div className="flex basis-3/5 justify-between gap-10 max-lg:basis-2/3 max-md:basis-auto max-md:gap-3">
-        {FOOTER_COLUMNS.map((col) => (
-          <nav key={col.title} aria-label={`${col.title} links`} className="flex flex-col gap-3">
-            <span className="text-sm font-semibold text-ink">{col.title}</span>
-            {col.links.map((l) =>
-              l.to ? (
-                <Link key={l.label} to={l.to} className={FOOTER_LINK}>
-                  {l.label}
-                </Link>
-              ) : (
-                <a
-                  key={l.label}
-                  href={l.href?.startsWith('#') ? base + l.href : l.href}
-                  className={FOOTER_LINK}
-                  {...(l.href?.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
-                  {l.label}
-                </a>
-              ),
-            )}
-          </nav>
-        ))}
-        </div>
-      </div>
-      <div className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-landing items-center justify-between gap-4 px-7 py-4 text-sm text-ink-muted max-sm:px-4">
-          <span>© 2026 Publisense</span>
-          <a
-            href="https://x.com/publisensehq"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Publisense on X"
-            className="inline-flex size-8 items-center justify-center rounded-md border border-line text-ink-secondary transition-colors duration-120 hover:bg-subtle hover:text-ink"
-          >
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
-          </a>
-        </div>
-      </div>
-    </footer>
-  );
-}
-

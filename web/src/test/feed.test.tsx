@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
-import type { FeedPage, PopularPostSummary, Post } from '../api/posts';
+import type { FeedPage, Post } from '../api/posts';
 import { ClaimProvider } from '../claim/ClaimDialog';
 import { FeedPage } from '../pages/FeedPage';
 import { HomePage } from '../pages/HomePage';
@@ -13,7 +13,7 @@ import { BOARD, makePost, SUPA } from './postFixtures';
 // Mock the api layer's network calls; keep its pure helpers real.
 const api = vi.hoisted(() => ({
   fetchFeed: vi.fn(),
-  fetchPopularByStatus: vi.fn(),
+  fetchWanted: vi.fn(),
   setVote: vi.fn(),
   setPostFollow: vi.fn(),
 }));
@@ -23,17 +23,16 @@ const boardsApi = vi.hoisted(() => ({
   fetchTrending: vi.fn(),
   fetchFollowedScopes: vi.fn(),
 }));
-vi.mock('../api/posts', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/posts')>()), ...api }));
+const homeApi = vi.hoisted(() => ({
+  fetchHomePosts: vi.fn(),
+  fetchJustShipped: vi.fn(),
+  fetchTopPostsOn: vi.fn(),
+  fetchPostSummary: vi.fn(),
+}));
+vi.mock('../api/posts', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/posts')>()), ...api, ...homeApi }));
 vi.mock('../api/boards', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api/boards')>()), ...boardsApi }));
 
 const page = (items: Post[], next: number | null = null): FeedPage => ({ items, next });
-const makePopular = (over: Partial<PopularPostSummary> = {}): PopularPostSummary => ({
-  ...makeSummary({ status: 'under_review' }),
-  has_official_reply: false,
-  voted: false,
-  following: false,
-  ...over,
-});
 
 function renderApp(opts: { signedIn?: boolean; path?: string } = {}) {
   return renderWith(
@@ -63,7 +62,11 @@ const deferred = <T,>() => {
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
-  api.fetchPopularByStatus.mockResolvedValue([]);
+  api.fetchWanted.mockResolvedValue([]);
+  homeApi.fetchHomePosts.mockResolvedValue([]);
+  homeApi.fetchJustShipped.mockResolvedValue([]);
+  homeApi.fetchTopPostsOn.mockResolvedValue([]);
+  homeApi.fetchPostSummary.mockResolvedValue(null);
   api.setVote.mockResolvedValue(undefined);
   api.setPostFollow.mockResolvedValue(undefined);
   boardsApi.fetchBoards.mockResolvedValue([CURSOR]);
@@ -203,28 +206,21 @@ describe('feed (/feed)', () => {
 describe('signed-out landing', () => {
   it('shows the discovery landing page when signed out without loading the feed', async () => {
     renderApp({ path: '/' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Find any product. Shape what ships next.' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Search products, posts, hubs' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feature requests and bugs for the products you use.' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Search products or posts' })).toBeTruthy();
     expect(api.fetchFeed).not.toHaveBeenCalled();
   });
 
   it('is never shown to a signed-in viewer', async () => {
     renderApp({ signedIn: true, path: '/' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Find any product. Shape what ships next.' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Building one of these products?' })).toBeNull();
-  });
-
-  it('Share a post opens Sign in to post feedback when signed out', async () => {
-    renderApp({ path: '/' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Post it' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Sign in to Publisense' });
-    expect(within(dialog).getByText(/Sign in to post feedback/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Feature requests and bugs for the products you use.' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Is your product here?' })).toBeNull();
   });
 
   it('Claim your product opens the claim dialog before sign-up', async () => {
     renderApp({ path: '/' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Claim your product' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim your board' }));
     const overview = await screen.findByRole('dialog', { name: 'Claim your product' });
     expect(within(overview).queryByRole('searchbox')).toBeNull();
     fireEvent.click(within(overview).getByRole('button', { name: 'Get started' }));
@@ -234,12 +230,24 @@ describe('signed-out landing', () => {
 });
 
 describe('voting', () => {
-  it('signed out, upvoting on landing popular posts asks you to sign in and writes nothing', async () => {
-    api.fetchPopularByStatus.mockResolvedValue([makePopular({ vote_count: 5 })]);
+  it('signed out, upvoting on the landing Top posts asks you to sign in and writes nothing', async () => {
+    homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ vote_count: 5 })]);
     renderApp({ path: '/' });
     fireEvent.click(await screen.findByRole('button', { name: /Upvote, 5 votes/ }));
     expect(await screen.findByText(/Sign in to upvote/)).toBeTruthy();
     expect(api.setVote).not.toHaveBeenCalled();
+  });
+
+  it('signed in, upvoting on Home Top posts writes as the viewer and patches the row in place', async () => {
+    homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ id: 'home-1', vote_count: 5, voted: false, following: false } as never)]);
+    api.setVote.mockResolvedValue(undefined);
+    renderApp({ signedIn: true, path: '/' });
+    const btn = await screen.findByRole('button', { name: 'Upvote, 5 votes' });
+    expect(homeApi.fetchHomePosts).toHaveBeenCalledWith(60, TEST_VIEWER.id);
+    fireEvent.click(btn);
+    const on = await screen.findByRole('button', { name: 'Remove upvote, 6 votes' });
+    expect(on.getAttribute('aria-pressed')).toBe('true');
+    expect(api.setVote).toHaveBeenCalledWith('home-1', TEST_VIEWER.id, true);
   });
 
   it('updates the count at once and keeps it when the write lands', async () => {

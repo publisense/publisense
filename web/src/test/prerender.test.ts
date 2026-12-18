@@ -5,11 +5,11 @@ import { renderRoute } from '../prerender';
 describe('build-time prerendering', () => {
   it('renders crawlable HTML for / in Node', async () => {
     const html = await renderRoute('/');
-    expect(html).toContain('Find any product.');
-    expect(html).toContain('Shape what');
-    expect(html).toContain('ships');
+    expect(html).toContain('Feature requests and bugs for the products you use.');
+    expect(html).toContain('Upvote what matters, follow along, and see what teams ship.');
+    expect(html).toContain('How it works');
+    expect(html).toContain('Is your product here?');
     expect(html).toContain('Public feedback boards for the products you use.');
-    expect(html).toContain('Building one of these products?');
     expect(html).toContain('href="/about"');
   });
 

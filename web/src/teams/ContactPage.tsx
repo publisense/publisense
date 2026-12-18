@@ -1,7 +1,8 @@
 import { usePageTitle } from '../lib/usePageTitle';
 import { Icon, type IconName } from '../ui';
 import { ContactForm } from './LeadForms';
-import { TeamsFooter, TeamsNav } from './TeamsChrome';
+import { SiteFooter } from '../shell/SiteFooter';
+import { TeamsNav } from './TeamsChrome';
 import './teams.css';
 
 const TOPICS: Array<{ icon: IconName; label: string }> = [
@@ -13,7 +14,7 @@ const TOPICS: Array<{ icon: IconName; label: string }> = [
 
 /*
  * /contact: the sales form (plans, pricing, Enterprise). Lazy-loaded like /teams and drawn
- * in the same bare marketing frame (its own header and the landing footer).
+ * in the same bare marketing frame (its own header and the site footer).
  */
 export default function ContactPage() {
   usePageTitle('Talk to sales');
@@ -58,7 +59,7 @@ export default function ContactPage() {
           </div>
         </section>
       </main>
-      <TeamsFooter base="/teams" />
+      <SiteFooter width="landing" />
     </div>
   );
 }
