@@ -13,6 +13,8 @@ const INK = '#0B1220';
 const INK_SECONDARY = '#4B5563';
 const INK_MUTED = '#6B7280';
 const LINE = '#E5E7EB';
+/** Inter wants a little negative tracking at display sizes; same as the site's section headings (theme.css). */
+const TITLE_TRACKING = '-0.02em';
 
 export interface OgCardData {
   /** The big line: the post's title, or the board's tagline. */
@@ -78,7 +80,7 @@ export function ogCard(d: OgCardData): El {
 
   return el(
     'div',
-    { width: OG_WIDTH, height: OG_HEIGHT, display: 'flex', flexDirection: 'column', background: '#FFFFFF', fontFamily: 'Jakarta' },
+    { width: OG_WIDTH, height: OG_HEIGHT, display: 'flex', flexDirection: 'column', background: '#FFFFFF', fontFamily: 'Inter' },
     [
       el('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, padding: '80px 96px 0 96px' }, [
         el('div', { display: 'flex', alignItems: 'center' }, [
@@ -90,7 +92,7 @@ export function ogCard(d: OgCardData): El {
         ]),
         el(
           'div',
-          { display: 'block', marginTop: detail ? 44 : 56, fontSize: size, fontWeight: d.quiet ? 500 : 700, color: d.quiet ? INK_SECONDARY : INK, lineHeight: 1.22, lineClamp: detail ? 2 : 3, paddingBottom: 8, overflow: 'hidden' },
+          { display: 'block', marginTop: detail ? 44 : 56, fontSize: size, fontWeight: d.quiet ? 500 : 700, color: d.quiet ? INK_SECONDARY : INK, lineHeight: 1.22, letterSpacing: TITLE_TRACKING, lineClamp: detail ? 2 : 3, paddingBottom: 8, overflow: 'hidden' },
           title,
         ),
         ...(detail

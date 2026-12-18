@@ -27,13 +27,16 @@ export interface ShareMeta {
   noindex?: boolean;
 }
 
+/** Bump when the preview card's look changes (font, layout), so chat apps refetch every image. */
+export const OG_DESIGN = 'inter';
+
 /**
  * Short, stable version tag for a preview image URL. Chat apps cache images by URL,
  * so a renamed post or board gets a fresh image instead of the old picture.
  */
 export function imageVersion(...parts: Array<string | null | undefined>): string {
   let h = 5381;
-  for (const ch of parts.map((p) => p ?? '').join('|')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  for (const ch of [OG_DESIGN, ...parts].map((p) => p ?? '').join('|')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
   return h.toString(36);
 }
 

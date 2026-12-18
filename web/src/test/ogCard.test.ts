@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clipTitle, ogCard, postMetaLine, titleSize, type El } from '../../api/_lib/ogCard';
 import { cardData } from '../../api/_lib/ogData';
@@ -30,6 +32,11 @@ describe('ogCard', () => {
     const card = ogCard({ ...data, detail: 'Linear is too bright at night.\n\nPlease add a dark theme.' });
     expect(text(card)).toContain('Linear is too bright at night. Please add a dark theme.');
     expect(text(ogCard(data))).not.toContain('bright');
+  });
+
+  it('draws in Inter, the site font, with the static TTFs api/og.ts loads', () => {
+    expect(ogCard(data).props.style?.fontFamily).toBe('Inter');
+    for (const w of [500, 700]) expect(existsSync(join(process.cwd(), 'api', '_fonts', `inter-${w}.ttf`))).toBe(true);
   });
 
   it('falls back to a coloured initial when the board has no logo', () => {
