@@ -61,7 +61,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     pendingAction.current = opts?.pendingAction
       ? { ...opts.pendingAction, returnPath: opts.pendingAction.returnPath ?? locationRef.current }
       : null;
-    if (pendingAction.current) savePendingAuthAction(pendingAction.current);
     recordEvent('auth_open', { meta: { trigger: (reason || mode).slice(0, 40) } });
     setState((s) => ({ open: true, mode, reason, key: s.key + 1 }));
   }, []);
