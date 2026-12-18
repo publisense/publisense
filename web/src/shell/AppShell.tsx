@@ -32,8 +32,10 @@ import { useShellLayout } from './layout';
  *   never mount NavRail.
  * - `rail: false` drops the right rail; column is `max-w-wide` or `max-w-content`.
  * - `fill: true` creates a one-screen-tall edge-to-edge workspace (Messages).
- * - `rail: false` (and not `fill`) puts SiteFooter under the page, lined up with its column.
- * - `chrome: 'site'` swaps app chrome for SiteHeader and SiteFooter.
+ * - `rail: false` (and not `fill`) puts SiteFooter under the page, on the wide frame
+ *   whatever the column width, so it reads on one row as on Home.
+ * - `chrome: 'site'` swaps app chrome for SiteHeader and SiteFooter (footer on the wide frame;
+ *   the page itself stays on the reading column).
  * - `chrome: 'bare'` renders the page alone (it draws its own header and footer).
  */
 export function AppShell() {
@@ -79,7 +81,7 @@ export function AppShell() {
               <Outlet />
             </main>
           </div>
-          <SiteFooter width="site" />
+          <SiteFooter />
         </div>
       ) : (
         <div className={cx('flex flex-col bg-page text-ink', fill ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
@@ -104,7 +106,7 @@ export function AppShell() {
               </div>
               {!rail && !fill ? (
                 <div className="mt-auto max-sm:pb-tabbar">
-                  <SiteFooter width={width === 'narrow' ? 'narrow' : 'wide'} />
+                  <SiteFooter />
                 </div>
               ) : null}
             </div>

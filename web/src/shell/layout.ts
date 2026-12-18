@@ -31,7 +31,8 @@ import { useMatches } from 'react-router';
  *   - `'site'`: a plain website header (brand, About · Terms · Privacy, Sign in or
  *     back to Publisense) and no nav rail or tab bar, for standalone pages
  *     people land on from a link (about and legal pages). Implies `nav: false`,
- *     no right rail and the narrow reading column; SiteFooter sits under it.
+ *     no right rail and the narrow reading column; SiteFooter sits under it on the
+ *     wide frame, so it keeps one row.
  */
 export type ShellWidth = 'narrow' | 'wide';
 export type ShellChrome = 'app' | 'site' | 'bare';
