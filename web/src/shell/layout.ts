@@ -23,7 +23,8 @@ import { useMatches } from 'react-router';
  *   screen. For Messages, whose composer sits at the bottom always.
  * - `chrome` picks the frame around the page:
  *   - `'app'` (the default): full-width TopBar, optional left NavRail, content
- *     column (plus RightRail when `rail: true`, or SiteFooter when `!rail && !fill`),
+ *     column (plus RightRail when `rail: true`, or, for signed-out visitors only,
+ *     SiteFooter when `!rail && !fill`),
  *     and TabBar at sm.
  *   - `'bare'`: no frame at all; the page draws its own header and footer
  *     (the /teams marketing page). The app's providers (auth, claim, composer)

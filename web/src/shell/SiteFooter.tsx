@@ -52,8 +52,9 @@ const FOOTER_LINK = 'text-base text-ink-secondary no-underline transition-colors
 
 /**
  * The one site footer (brand, Product, Teams, Company, Legal, © and X), under app pages
- * without a right rail, the `chrome: 'site'` pages, /teams and /contact. Pages with the
- * right rail carry LegalLinks there instead; Messages (fill) has no footer.
+ * without a right rail for signed-out visitors, and under the `chrome: 'site'` pages,
+ * /teams and /contact for everyone. Signed-in members get no footer on app pages; pages
+ * with the right rail carry LegalLinks there instead; Messages (fill) has no footer.
  */
 export function SiteFooter({ width = 'wide' }: { width?: SiteFooterWidth }) {
   const frame = FRAME[width];
