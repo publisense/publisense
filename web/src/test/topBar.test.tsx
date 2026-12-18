@@ -64,12 +64,13 @@ describe('TopBar', () => {
     expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Post feedback' }));
-    const authDialog = await screen.findByRole('dialog');
-    expect(screen.getByText(/Sign in to post feedback/)).toBeTruthy();
-    expect(JSON.parse(window.localStorage.getItem('publisense:pending-composer') ?? '{}')).toMatchObject({ board: 'cursor' });
+    const authDialog = await screen.findByRole('dialog', { name: 'Post your feedback' });
+    expect(within(authDialog).getByText('Already have an account?')).toBeTruthy();
+    // Nothing is stored until the visitor submits (Google or email), so an abandoned dialog leaves no stale action.
+    expect(window.localStorage.getItem('publisense:pending-auth-action')).toBeNull();
 
     fireEvent.click(within(authDialog).getByRole('button', { name: 'Close' }));
-    expect(window.localStorage.getItem('publisense:pending-composer')).toBeNull();
+    expect(window.localStorage.getItem('publisense:pending-auth-action')).toBeNull();
   });
 
   it('shows Messages, Notifications, UserMenu, c shortcut, and pre-fills the current /b/:slug board when signed in', async () => {

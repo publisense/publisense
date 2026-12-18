@@ -76,10 +76,11 @@ beforeEach(() => {
 });
 
 describe('composer', () => {
-  it('asks a signed-out visitor to sign in instead of opening', async () => {
+  it('asks a signed-out visitor to create an account instead of opening', async () => {
     renderComposer(false);
     fireEvent.click(screen.getByRole('button', { name: 'Open composer' }));
-    expect(await screen.findByText(/Sign in to post feedback/)).toBeTruthy();
+    const auth = await screen.findByRole('dialog', { name: 'Post your feedback' });
+    expect(within(auth).getByText('Already have an account?')).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Post feedback' })).toBeNull();
   });
 

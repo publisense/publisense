@@ -52,11 +52,26 @@ describe('AuthDialog: sign in', () => {
     expect(screen.queryByText(/GitHub/)).toBeNull();
   });
 
-  it('shows Continue with Google only when the project has it enabled', () => {
+  it('leads with Continue with Google as the primary button on both Sign in and Create account', () => {
     api.fetchAuthCapabilities.mockReturnValue({ google: true, confirmEmail: true });
     api.signInWithGoogle.mockResolvedValue({ error: null });
-    open();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }));
+    const onBeforeSubmit = vi.fn();
+    renderWith(<AuthDialog open initialMode="signup" onBeforeSubmit={onBeforeSubmit} onClose={vi.fn()} />);
+
+    const signupGoogle = screen.getByRole('button', { name: 'Continue with Google' });
+    const signupEmail = screen.getByRole('button', { name: 'Create account' });
+    expect(signupGoogle.className).toContain('bg-brand');
+    expect(signupEmail.className).toContain('border-line-strong');
+    expect(screen.getByText('or continue with email')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    const signinGoogle = screen.getByRole('button', { name: 'Continue with Google' });
+    const signinEmail = screen.getByRole('button', { name: 'Sign in' });
+    expect(signinGoogle.className).toContain('bg-brand');
+    expect(signinEmail.className).toContain('border-line-strong');
+
+    fireEvent.click(signinGoogle);
+    expect(onBeforeSubmit).toHaveBeenCalledTimes(1);
     expect(api.signInWithGoogle).toHaveBeenCalledTimes(1);
   });
 
@@ -102,9 +117,16 @@ describe('AuthDialog: sign in', () => {
     expect(await screen.findByText('Signed in')).toBeTruthy();
   });
 
-  it('uses the gated action as its sub line', () => {
-    open('signin', 'upvote');
-    expect(screen.getByText('Sign in to upvote. It takes a few seconds.')).toBeTruthy();
+  it('uses action-specific title and copy by trigger, and adapts the verb when switching views', () => {
+    open('signup', 'upvote');
+    expect(screen.getByRole('dialog', { name: 'Save your upvote' })).toBeTruthy();
+    expect(screen.getByText('Sign up to add your vote and get notified when its status changes.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Forgot password?' })).toBeNull();
+    expect(screen.getByText('Already have an account?')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByRole('dialog', { name: 'Save your upvote' })).toBeTruthy();
+    expect(screen.getByText('Sign in to add your vote and get notified when its status changes.')).toBeTruthy();
   });
 });
 
@@ -133,6 +155,7 @@ describe('AuthDialog: sign up', () => {
     submit('Create account');
     expect(await screen.findByRole('dialog', { name: 'Confirm your email' })).toBeTruthy();
     expect(screen.getByText(/Open the link we sent to new@b.co/)).toBeTruthy();
+    expect(screen.getByText(/Check your spam folder/)).toBeTruthy();
     expect(api.signUp).toHaveBeenCalledWith('Nia', 'new@b.co', 'Long-enough-1', 'new', { chosen: false });
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -191,12 +214,17 @@ describe('AuthDialog: confirm your email', () => {
     expect(screen.getByRole('dialog', { name: 'Confirm your email' })).toBeTruthy();
   }
 
-  it('counts down to Resend email, then counts down again after a resend', async () => {
+  it('mentions spam and lets the visitor resend immediately the first time, then counts down', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: false, toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
     try {
       api.resendSignupConfirmation.mockResolvedValue({ error: null });
       await signUpNia();
-      expect(screen.getByText(/Didn’t get it\? You can resend in/)).toBeTruthy();
+      expect(screen.getByText(/Check your spam folder/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Resend email' })).toBeTruthy();
+      await act(async () => submit('Resend email'));
+      expect(api.resendSignupConfirmation).toHaveBeenCalledWith('new@b.co');
+      expect(screen.getByText('Confirmation email sent')).toBeTruthy();
+      expect(screen.getByText(/Sent again\. Check your spam folder too\. You can resend in/)).toBeTruthy();
       expect(screen.getByText('1:00')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Resend email' })).toBeNull();
       await act(async () => {
@@ -205,15 +233,6 @@ describe('AuthDialog: confirm your email', () => {
       expect(screen.getByText('0:42')).toBeTruthy();
       await act(async () => {
         vi.advanceTimersByTime(42_000);
-      });
-      await act(async () => submit('Resend email'));
-      expect(api.resendSignupConfirmation).toHaveBeenCalledWith('new@b.co');
-      expect(screen.getByText('Confirmation email sent')).toBeTruthy();
-      expect(screen.getByText(/Sent again\. Check your spam folder too\. You can resend in/)).toBeTruthy();
-      expect(screen.getByText('1:00')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Resend email' })).toBeNull();
-      await act(async () => {
-        vi.advanceTimersByTime(60_000);
       });
       expect(screen.getByRole('button', { name: 'Resend email' })).toBeTruthy();
     } finally {
@@ -226,9 +245,6 @@ describe('AuthDialog: confirm your email', () => {
     try {
       api.resendSignupConfirmation.mockResolvedValue({ error: 'We just sent one. Wait a minute, then try again.' });
       await signUpNia();
-      await act(async () => {
-        vi.advanceTimersByTime(60_000);
-      });
       await act(async () => submit('Resend email'));
       expect(alert()).toBe('We just sent one. Wait a minute, then try again.');
       expect(screen.queryByRole('button', { name: 'Resend email' })).toBeNull(); // a fresh minute

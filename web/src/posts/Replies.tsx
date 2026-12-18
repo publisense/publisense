@@ -22,6 +22,7 @@ import {
   type ReplyThread,
 } from '../api';
 import { cx } from '../lib/cx';
+import { clearPendingReplyFocus, usePendingReplyFocus } from '../lib/pendingAuthAction';
 import { useViewer } from '../lib/viewer';
 import { useRequireAuth } from '../shell/auth';
 import {
@@ -315,9 +316,18 @@ function ReplyItem({
   const { viewer } = useViewer();
   const requireAuth = useRequireAuth();
   const { toast } = useToast();
+  const pendingReplyFocus = usePendingReplyFocus();
   const [mode, setMode] = useState<'view' | 'edit' | 'reply'>('view');
   const [dialog, setDialog] = useState<'delete' | 'report' | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!viewer || !pendingReplyFocus) return;
+    if (pendingReplyFocus.postId !== post.id || pendingReplyFocus.parentId !== reply.id) return;
+    clearPendingReplyFocus();
+    setMode('reply');
+  }, [viewer, pendingReplyFocus, post.id, reply.id]);
+
   const openDialog = (next: 'delete' | 'report' | null) => {
     setError(null);
     setDialog(next);
@@ -400,7 +410,7 @@ function ReplyItem({
               className={actClass}
               aria-expanded={mode === 'reply'}
               onClick={() => {
-                if (!requireAuth('reply')) return;
+                if (!requireAuth('reply', { pendingAction: { type: 'reply', postId: post.id, parentId: reply.id } })) return;
                 setMode(mode === 'reply' ? 'view' : 'reply');
               }}
             >
@@ -579,6 +589,7 @@ export function ReplyComposer({
   const { viewer } = useViewer();
   const requireAuth = useRequireAuth();
   const { toast } = useToast();
+  const pendingReplyFocus = usePendingReplyFocus();
   const create = useCreateReply(post, viewer?.id ?? null);
   // Team members choose who they reply as, at every level (mockup "Reply as"); the DB checks it.
   const team = useIsBoardTeam(post.board_id, viewer?.id ?? null);
@@ -592,6 +603,15 @@ export function ReplyComposer({
   const ref = useRef<HTMLTextAreaElement>(null);
   const id = useId();
 
+  useEffect(() => {
+    if (!viewer || parentId !== null || !pendingReplyFocus) return;
+    if (pendingReplyFocus.postId !== post.id || pendingReplyFocus.parentId !== null) return;
+    clearPendingReplyFocus();
+    setOpen(true);
+    ref.current?.focus();
+    ref.current?.scrollIntoView?.({ block: 'center' });
+  }, [viewer, parentId, post.id, pendingReplyFocus]);
+
   const reset = () => {
     setBody('');
     setError(null);
@@ -601,7 +621,7 @@ export function ReplyComposer({
   };
 
   const send = () => {
-    if (!requireAuth('reply')) return;
+    if (!requireAuth('reply', { pendingAction: { type: 'reply', postId: post.id, parentId } })) return;
     const problem = validateReply(body);
     if (problem) return setError(problem);
     setError(null);
@@ -649,7 +669,7 @@ export function ReplyComposer({
         autoFocus={autoFocus}
         aria-invalid={error ? true : undefined}
         onFocus={() => {
-          if (!requireAuth('reply')) {
+          if (!requireAuth('reply', { pendingAction: { type: 'reply', postId: post.id, parentId } })) {
             ref.current?.blur();
             return;
           }

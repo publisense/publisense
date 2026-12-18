@@ -106,6 +106,20 @@ describe('OnboardingDialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     window.localStorage.clear();
   });
+
+  it('skips onboarding when a pending auth action exists or was just restored', async () => {
+    const { act } = await import('@testing-library/react');
+    const { consumePendingAuthAction, savePendingAuthAction } = await import('../lib/pendingAuthAction');
+    savePendingAuthAction({ type: 'upvote', postId: 'p1', returnPath: '/post/p1' });
+    renderWith(<OnboardingDialog />, { viewer: viewer(true) });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Even right after the watcher consumes the pending action, onboarding stays skipped.
+    act(() => {
+      expect(consumePendingAuthAction()?.type).toBe('upvote');
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });
 
 describe('onboardingBoards', () => {

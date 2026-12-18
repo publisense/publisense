@@ -430,7 +430,7 @@ function ConnectionProductRow({
         variant={on ? 'secondary' : 'primary'}
         aria-pressed={on}
         onClick={() => {
-          if (!requireAuth('follow products')) return;
+          if (!requireAuth('follow products', { pendingAction: { type: 'follow', target: item.scope, targetId: item.id, name: item.name } })) return;
           scopeFollow.mutate(
             { target: item.scope, id: item.id, on: !on },
             {
@@ -514,7 +514,7 @@ export function FollowPersonButton({
       aria-pressed={on}
       className={cx(className)}
       onClick={() => {
-        if (!requireAuth('follow people')) return;
+        if (!requireAuth('follow people', { pendingAction: { type: 'follow', target: 'user', targetId: person.id, name: `@${person.handle}` } })) return;
         follow.mutate(
           { userId: person.id, on: !on },
           {

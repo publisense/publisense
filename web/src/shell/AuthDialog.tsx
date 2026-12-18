@@ -52,23 +52,73 @@ const COPY: Record<AuthMode, { title: string; sub: string; submit: string }> = {
 };
 
 /**
- * Why the dialog closed: `done` after signing in, creating an account or sending
- * a confirmation/reset email; `cancel` when the visitor backed out before that.
+ * Action-specific copy when a signed-out visitor opens auth from a gated action.
+ * Kept honest: never promises that a team will ship anything.
  */
-export type AuthCloseReason = 'done' | 'cancel';
+const TRIGGER_COPY: Record<string, { title: string; signupSub: string; signinSub: string }> = {
+  upvote: {
+    title: 'Save your upvote',
+    signupSub: 'Sign up to add your vote and get notified when its status changes.',
+    signinSub: 'Sign in to add your vote and get notified when its status changes.',
+  },
+  'post feedback': {
+    title: 'Post your feedback',
+    signupSub: 'Create an account to publish your post and get notified of replies and status updates.',
+    signinSub: 'Sign in to publish your post and get notified of replies and status updates.',
+  },
+  reply: {
+    title: 'Join the conversation',
+    signupSub: 'Create an account to post your reply and get notified when someone responds.',
+    signinSub: 'Sign in to post your reply and get notified when someone responds.',
+  },
+  'follow boards': {
+    title: 'Follow this product',
+    signupSub: 'Create an account to follow products and see their updates in your feed.',
+    signinSub: 'Sign in to follow products and see their updates in your feed.',
+  },
+  'follow hubs': {
+    title: 'Follow this company',
+    signupSub: 'Create an account to follow all of its products and see updates in your feed.',
+    signinSub: 'Sign in to follow all of its products and see updates in your feed.',
+  },
+  'follow products': {
+    title: 'Follow this product',
+    signupSub: 'Create an account to follow products and see their updates in your feed.',
+    signinSub: 'Sign in to follow products and see their updates in your feed.',
+  },
+  'follow posts': {
+    title: 'Follow this post',
+    signupSub: 'Create an account to get notified of replies and status changes.',
+    signinSub: 'Sign in to get notified of replies and status changes.',
+  },
+  'follow people': {
+    title: 'Follow this person',
+    signupSub: 'Create an account to see their posts in your Following feed.',
+    signinSub: 'Sign in to see their posts in your Following feed.',
+  },
+};
+
+/**
+ * Why the dialog closed: `done` after signing in or creating an active session;
+ * `pending` when closing the confirm-email / reset-sent screen while waiting for
+ * the email link; `cancel` when the visitor backed out before submitting.
+ */
+export type AuthCloseReason = 'done' | 'pending' | 'cancel';
 
 export interface AuthDialogProps {
   open: boolean;
   onClose: (how?: AuthCloseReason) => void;
   initialMode?: AuthMode;
   /**
-   * Gated action, e.g. "upvote": the sub line becomes "Sign in to upvote. It takes a few seconds."
-   * ("Create an account to …" when the dialog opens on sign-up).
+   * Gated action, e.g. "upvote": picks action-specific title/body from TRIGGER_COPY,
+   * or falls back to "Create an account / Sign in to {reason}. It takes a few seconds."
    */
   reason?: string;
+  /** Called right before redirecting to Google or submitting email sign-in / sign-up. */
+  onBeforeSubmit?: () => void;
 }
 
-export function AuthDialog({ open, onClose, initialMode = 'signin', reason }: AuthDialogProps) {
+export function AuthDialog({ open, onClose, initialMode = 'signin', reason, onBeforeSubmit }: AuthDialogProps) {
   const { toast } = useToast();
   const caps = useAuthCapabilities();
   const [mode, setModeState] = useState<AuthMode>(initialMode);
@@ -79,21 +129,30 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason }: Au
   const [sentTo, setSentTo] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   // Confirm-email and reset-sent screens: when the last email went out, and the resend state.
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
+  const googleRef = useRef<HTMLButtonElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const pwRef = useRef<HTMLInputElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
 
-  const focusTarget = mode === 'signup' ? nameRef : mode === 'sent' || mode === 'confirm' ? submitRef : emailRef;
+  const oauth = (mode === 'signin' || mode === 'signup') && caps.google;
+  const focusTarget = oauth
+    ? googleRef
+    : mode === 'signup'
+      ? nameRef
+      : mode === 'sent' || mode === 'confirm'
+        ? submitRef
+        : emailRef;
 
   const setMode = (next: AuthMode) => {
     setModeState(next);
-    setKeepReason(false);
+    if (next !== 'signin' && next !== 'signup') setKeepReason(false);
     setPassword('');
     setError('');
     setResent(false);
@@ -114,7 +173,7 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason }: Au
     return () => clearInterval(t);
   }, [waiting, sentAt]);
 
-  // Mockup: switching mode moves focus to the first visible field.
+  // Mockup: switching mode moves focus to the primary control or first visible field.
   useEffect(() => {
     if (open) focusTarget.current?.focus();
   }, [mode]);
@@ -126,7 +185,7 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason }: Au
 
   async function submit(e?: FormEvent) {
     e?.preventDefault();
-    if (busy) return;
+    if (busy || googleBusy) return;
     if (mode === 'sent' || mode === 'confirm') {
       setMode('signin');
       return;
@@ -149,19 +208,22 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason }: Au
         return;
       }
       if (mode === 'signin') {
+        onBeforeSubmit?.();
         const r = await signInWithPassword(email, password);
         if (r.error) return fail(r.error);
         onClose('done');
         toast('Signed in');
         return;
       }
+      onBeforeSubmit?.();
       const baseHandle = suggestHandle(email);
       const handle = baseHandle.length >= 3 ? baseHandle : `${baseHandle}_user`.slice(0, 24);
       const r = await signUp(name, email, password, handle, { chosen: false });
       if (r.error) return fail(r.error);
       if (r.needsConfirmation) {
         setSentTo(email.trim());
-        setSentAt(Date.now());
+        // Let the visitor resend immediately the first time; cooldown starts after the first resend.
+        setSentAt(0);
         setResent(false);
         setMode('confirm');
         return;
@@ -221,51 +283,68 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason }: Au
   }
 
   async function google() {
+    if (busy || googleBusy) return;
     setError('');
-    const r = await signInWithGoogle();
-    if (r.error) setError(r.error);
+    setGoogleBusy(true);
+    onBeforeSubmit?.();
+    try {
+      const r = await signInWithGoogle();
+      if (r.error) setError(r.error);
+    } finally {
+      setGoogleBusy(false);
+    }
   }
 
   // Esc, Close or outside click. Once a confirmation or reset email has gone out
-  // the visitor has done their part, so that counts as finished, not backing out.
-  const dismiss = () => onClose(mode === 'confirm' || mode === 'sent' ? 'done' : 'cancel');
+  // the visitor has done their part, so pending actions stay saved for the email link.
+  const dismiss = () => onClose(mode === 'confirm' || mode === 'sent' ? 'pending' : 'cancel');
   const leave = () => onClose('cancel');
 
   const c = COPY[mode];
+  const trigger = keepReason && reason && (mode === 'signin' || mode === 'signup') ? TRIGGER_COPY[reason] : undefined;
+  const title = trigger ? trigger.title : c.title;
   const sub =
-    keepReason && reason
-      ? `${mode === 'signup' ? 'Create an account' : 'Sign in'} to ${reason}. It takes a few seconds.`
+    keepReason && reason && (mode === 'signin' || mode === 'signup')
+      ? trigger
+        ? mode === 'signup'
+          ? trigger.signupSub
+          : trigger.signinSub
+        : `${mode === 'signup' ? 'Create an account' : 'Sign in'} to ${reason}. It takes a few seconds.`
       : mode === 'sent'
         ? `If ${sentTo || 'that email'} has an account, a reset link is on its way. It expires in 1 hour.`
         : mode === 'confirm'
-          ? `Open the link we sent to ${sentTo || 'your email'} to finish creating your account.`
+          ? `Open the link we sent to ${sentTo || 'your email'} to finish creating your account. Check your spam folder if you don’t see it.`
           : c.sub;
-  const oauth = (mode === 'signin' || mode === 'signup') && caps.google;
   const linkClass = 'border-0 bg-transparent p-0 font-semibold text-ink no-underline hover:underline cursor-pointer';
 
   return (
-    <Dialog open={open} onClose={dismiss} title={c.title} hideTitle initialFocus={focusTarget}>
+    <Dialog open={open} onClose={dismiss} title={title} hideTitle initialFocus={focusTarget}>
       <form noValidate onSubmit={submit} className="-mt-4 flex flex-col text-center">
         <span className="mb-3 inline-grid place-items-center text-brand" aria-hidden="true">
           <BrandGlyph size={26} />
         </span>
         <p aria-hidden="true" className="m-0 text-lg font-bold text-ink">
-          {c.title}
+          {title}
         </p>
         {sub ? <p className="mt-2 mb-5 text-sm text-ink-secondary">{sub}</p> : <div className="mb-5" />}
 
         {oauth ? (
           <>
             <button
+              ref={googleRef}
               type="button"
+              disabled={busy || googleBusy}
+              aria-busy={googleBusy || undefined}
               onClick={google}
-              className="mb-2 flex h-8 w-full items-center justify-center gap-3 rounded-md border border-line bg-card text-base font-semibold text-ink transition-colors duration-120 hover:bg-subtle"
+              className="mb-2 flex h-9 w-full cursor-pointer items-center justify-center gap-3 rounded-md border border-transparent bg-brand text-base font-semibold text-on-brand transition-colors duration-120 ease-out enabled:hover:bg-brand-hover disabled:cursor-default disabled:opacity-45"
             >
-              <GoogleMark />
+              <span className="grid size-6 shrink-0 place-items-center rounded-sm bg-on-brand" aria-hidden="true">
+                <GoogleMark />
+              </span>
               Continue with Google
             </button>
-            <div className="my-3 flex items-center gap-3 text-sm text-ink-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-              or
+            <div className="my-4 flex items-center gap-3 text-sm text-ink-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+              or continue with email
             </div>
           </>
         ) : null}
@@ -336,7 +415,7 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason }: Au
           ) : null}
         </div>
 
-        <Button ref={submitRef} type="submit" block loading={busy} className="mt-3">
+        <Button ref={submitRef} type="submit" variant={oauth ? 'secondary' : 'primary'} block loading={busy} className="mt-3">
           {c.submit}
         </Button>
 

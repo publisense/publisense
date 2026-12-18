@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { recordEvent } from '../api/analytics';
+import { clearPendingAuthAction, savePendingAuthAction, type PendingAuthActionInput } from '../lib/pendingAuthAction';
 import { useViewer } from '../lib/viewer';
 import { AuthDialog, type AuthCloseReason, type AuthMode } from './AuthDialog';
 
@@ -14,6 +16,13 @@ export interface OpenAuthOptions {
    * email, and not called on a successful sign-in.
    */
   onCancel?: () => void;
+  /**
+   * Called when the visitor closes the confirm-email or reset-sent screen while
+   * still signed out (pending actions stay saved for when they open the email link).
+   */
+  onPendingClose?: () => void;
+  /** Action to remember across OAuth redirect or email confirmation and complete after sign-in. */
+  pendingAction?: PendingAuthActionInput;
 }
 
 interface AuthCtx {
@@ -25,34 +34,72 @@ interface AuthCtx {
 const AuthContext = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const locationRef = useRef(`${location.pathname}${location.search}`);
+  locationRef.current = `${location.pathname}${location.search}`;
+
   const [state, setState] = useState<{ open: boolean; mode: AuthMode; reason?: string; key: number }>({
     open: false,
     mode: 'signin',
     key: 0,
   });
   const onCancel = useRef<(() => void) | null>(null);
+  const onPendingClose = useRef<(() => void) | null>(null);
+  const pendingAction = useRef<PendingAuthActionInput | null>(null);
+
+  const persistPending = useCallback(() => {
+    if (!pendingAction.current) return;
+    savePendingAuthAction({
+      ...pendingAction.current,
+      returnPath: pendingAction.current.returnPath ?? locationRef.current,
+    });
+  }, []);
+
   const openAuth = useCallback((mode: AuthMode = 'signin', reason?: string, opts?: OpenAuthOptions) => {
     onCancel.current = opts?.onCancel ?? null;
+    onPendingClose.current = opts?.onPendingClose ?? null;
+    pendingAction.current = opts?.pendingAction
+      ? { ...opts.pendingAction, returnPath: opts.pendingAction.returnPath ?? locationRef.current }
+      : null;
     recordEvent('auth_open', { meta: { trigger: (reason || mode).slice(0, 40) } });
     setState((s) => ({ open: true, mode, reason, key: s.key + 1 }));
   }, []);
+
   const closeAuth = useCallback(() => {
     onCancel.current = null;
+    onPendingClose.current = null;
+    pendingAction.current = null;
     setState((s) => ({ ...s, open: false }));
   }, []);
+
   const onDialogClose = useCallback(
     (how: AuthCloseReason = 'done') => {
       const cancel = how === 'cancel' ? onCancel.current : null;
+      const pendingClose = how === 'pending' ? onPendingClose.current : null;
+      const hadPending = Boolean(pendingAction.current);
       closeAuth();
-      cancel?.();
+      if (how === 'cancel') {
+        if (hadPending) clearPendingAuthAction();
+        cancel?.();
+      } else if (how === 'pending') {
+        pendingClose?.();
+      }
     },
     [closeAuth],
   );
+
   const value = useMemo(() => ({ authOpen: state.open, openAuth, closeAuth }), [state.open, openAuth, closeAuth]);
   return (
     <AuthContext.Provider value={value}>
       {children}
-      <AuthDialog key={state.key} open={state.open} initialMode={state.mode} reason={state.reason} onClose={onDialogClose} />
+      <AuthDialog
+        key={state.key}
+        open={state.open}
+        initialMode={state.mode}
+        reason={state.reason}
+        onBeforeSubmit={persistPending}
+        onClose={onDialogClose}
+      />
     </AuthContext.Provider>
   );
 }
@@ -64,17 +111,17 @@ export function useAuthDialog(): AuthCtx {
 }
 
 /**
- * Gate an action on being signed in. Returns `require(reason)`: true when the
- * viewer may go ahead, otherwise it opens sign-in ("Sign in to {reason}…") and
- * returns false. The UI mirrors permissions; RLS is still the guard.
+ * Gate an action on being signed in. Returns `require(reason, opts)`: true when the
+ * viewer may go ahead, otherwise it opens the Create account dialog with action-specific
+ * copy and returns false. The UI mirrors permissions; RLS is still the guard.
  */
-export function useRequireAuth(): (reason?: string) => boolean {
+export function useRequireAuth(): (reason?: string, opts?: OpenAuthOptions) => boolean {
   const { viewer } = useViewer();
   const { openAuth } = useAuthDialog();
   return useCallback(
-    (reason?: string) => {
+    (reason?: string, opts?: OpenAuthOptions) => {
       if (viewer) return true;
-      openAuth('signin', reason);
+      openAuth('signup', reason, opts);
       return false;
     },
     [viewer, openAuth],

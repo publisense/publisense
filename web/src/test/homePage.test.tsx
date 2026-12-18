@@ -137,11 +137,17 @@ describe('signed-out Home: real data and empty states', () => {
     expect(list.textContent).not.toMatch(/\bOpen\b/);
   });
 
-  it('upvoting signed out asks you to sign in and writes nothing', async () => {
+  it('upvoting signed out lights +1 locally while sign-up is open, reverts on close, and writes nothing', async () => {
     homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ title: 'Voteable', vote_count: 3 })]);
     renderHome();
     fireEvent.click(await screen.findByRole('button', { name: 'Upvote, 3 votes' }));
-    expect(await screen.findByText(/Sign in to upvote/)).toBeTruthy();
+    const dialog = await screen.findByRole('dialog', { name: 'Save your upvote' });
+    expect(within(dialog).getByText('Sign up to add your vote and get notified when its status changes.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove upvote, 4 votes' }).getAttribute('aria-pressed')).toBe('true');
+    expect(postsApi.setVote).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: 'Upvote, 3 votes' }).getAttribute('aria-pressed')).toBe('false');
     expect(postsApi.setVote).not.toHaveBeenCalled();
   });
 

@@ -49,11 +49,9 @@ import {
 } from '../api';
 import { cx } from '../lib/cx';
 import {
-  clearPendingComposerIntent,
   clearPostDraft,
   consumePendingComposerIntent,
   loadPostDraft,
-  savePendingComposerIntent,
   savePostDraft,
 } from '../lib/postDraft';
 import { useViewer } from '../lib/viewer';
@@ -127,8 +125,9 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
           ? { board: opts.board, hub: opts.hub, title: opts.title, firstPost: opts.firstPost, onClaim: opts.onClaim, seed: opts.seed, draft: opts.draft }
           : {};
       if (!viewer) {
-        savePendingComposerIntent({ board: clean.board, hub: clean.hub, title: clean.title });
-        openAuth('signin', 'post feedback', { onCancel: clearPendingComposerIntent });
+        openAuth('signup', 'post feedback', {
+          pendingAction: { type: 'post', board: clean.board, hub: clean.hub, title: clean.title },
+        });
         return;
       }
       recordEvent('composer_open');
@@ -159,6 +158,11 @@ export function useComposer() {
   const ctx = useContext(ComposerContext);
   if (!ctx) throw new Error('useComposer must be used inside <ComposerProvider>');
   return ctx;
+}
+
+/** Optional composer handle for shell watchers that may be rendered in isolated tests. */
+export function useOptionalComposer(): ComposerCtx | null {
+  return useContext(ComposerContext);
 }
 
 /** True while the composer modal is open; safe outside <ComposerProvider> for isolated component tests. */
