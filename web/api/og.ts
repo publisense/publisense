@@ -1,7 +1,8 @@
 /**
  * GET /api/og?kind=post|board&key=<id|slug> — the preview image a shared link
  * shows (api/share.ts points og:image here). Draws the product's logo, name and
- * the post's title (api/_lib/ogCard.ts). Anything it can't find or draw falls
+ * the post's title (api/_lib/ogCard.ts) in Inter, the site font (api/_fonts:
+ * static Inter 4.1 TTFs, Latin subset, SIL OFL; satori can't read woff2). Anything it can't find or draw falls
  * back to the site-wide /og.png, so a preview never shows a broken image.
  */
 import { readFile } from 'node:fs/promises';
@@ -20,12 +21,12 @@ let fonts: Promise<Array<{ name: string; data: ArrayBuffer; weight: 500 | 700; s
 function loadFonts() {
   fonts ??= Promise.all(
     ([500, 700] as const).map(async (weight) => {
-      const file = `jakarta-${weight}.ttf`;
+      const file = `inter-${weight}.ttf`;
       // The deployed function's working directory varies; try the project root, then next to this file.
       const buf = await readFile(join(process.cwd(), 'api', '_fonts', file)).catch(() =>
         readFile(fileURLToPath(new URL(`./_fonts/${file}`, import.meta.url))),
       );
-      return { name: 'Jakarta', data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, weight, style: 'normal' as const };
+      return { name: 'Inter', data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, weight, style: 'normal' as const };
     }),
   ).catch((e: unknown) => {
     fonts = null;
