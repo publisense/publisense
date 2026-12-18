@@ -121,6 +121,14 @@
   --text-hero--letter-spacing: -0.02em;
   --text-hero-lede: 17px;
   --text-hero-lede--line-height: 1.58;
+  /* Signed-out Home hero headline (homepage mockup, Dec 2026). Its own token so
+     /teams and /contact keep --text-hero. Desktop 56/1.04/-0.035em, phone 34/-0.03em. */
+  --text-home-hero: 56px;
+  --text-home-hero--line-height: 1.04;
+  --text-home-hero--letter-spacing: -0.035em;
+  --text-home-hero-sm: 34px;
+  --text-home-hero-sm--line-height: 1.04;
+  --text-home-hero-sm--letter-spacing: -0.03em;
 
   --font-weight-normal: 400;
   --font-weight-medium: 500;
@@ -154,11 +162,14 @@
   --spacing-row: 38px;
   --spacing-content: 736px;
   --spacing-feed: 752px;       /* top-bar reading column: 752 + gap-10 (64) + rail (320) = 1136 inner inside max-w-landing */
-  --spacing-hero: 890px;       /* signed-out landing hero headline measure */
-  --spacing-hero-lede: 620px;  /* signed-out landing hero subhead measure */
-  --spacing-hero-search: 630px; /* elevated hero search bar max width */
-  --spacing-hero-bar: 56px;    /* elevated hero search bar height */
-  --spacing-hero-btn: 40px;    /* embedded hero search button height */
+  --spacing-hero: 890px;       /* /teams headline measure */
+  --spacing-hero-lede: 620px;  /* /teams and /contact subhead measure */
+  --spacing-hero-search: 630px; /* /contact column width */
+  --spacing-home-hero: 780px;  /* signed-out Home hero headline measure (mockup .x-hero h1) */
+  --spacing-home-lede: 520px;  /* signed-out Home hero subline measure (mockup .x-hero__sub) */
+  --spacing-home-search: 600px; /* signed-out Home hero search max width (mockup .x-search) */
+  --spacing-hero-bar: 56px;    /* Home hero search bar height */
+  --spacing-hero-btn: 40px;    /* Home hero search button height */
   --spacing-rail: 352px;
   --spacing-rail-top: 68px;    /* TopBar (48px) + canvas top padding (pt-5 = 20px) so RightRail never jumps on scroll */
   --spacing-rail-gap: 40px;    /* fixed feed-to-rail gutter (clears PostCard's -mx-3 hover bleed by 28px) */
@@ -177,6 +188,10 @@
   --spacing-shot: 384px;      /* not in §3: tallest a lone screenshot shows on a feed card (0060) */
   --spacing-shot-page: 640px; /* not in §3: tallest a screenshot shows on the post page and in its viewer (0060) */
   --aspect-shot: 16 / 9;      /* not in §3: screenshot tiles when a post has two to four (0060) */
+  --spacing-tap: 44px;        /* not in §3: minimum phone tap target on the signed-out Home (mockup 44px) */
+  --spacing-board-card: 280px; /* not in §3: a card in the signed-out Home's Trending products scroller */
+  --spacing-board-card-sm: 260px; /* not in §3: the same card at md and below */
+  --spacing-board-card-4up: calc((100% - 3 * 16px) / 4); /* not in §3: the same card at lg up, four to a row with gap-4 so the fourth never clips */
   --spacing-fab: 72px;        /* not in §3: floating Post button's bottom offset at sm, clearing the 57px tab bar by 16px */      /* not in §3: scrolling picker list in the merge dialog (mockup .mgm-list) */
 
   /* Glass blur for the sticky top bar and tab bar (mockup: blur 12px). */

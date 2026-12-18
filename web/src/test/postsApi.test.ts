@@ -1,5 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { adminDeletePost, deletePost, editSeededPost, fetchFeed, fetchPopularByStatus, fetchPost, fetchRelated, seedPost, setVote, updatePost, updateReply, FEED_PAGE_SIZE, POST_SELECT } from '../api/posts';
+import {
+  adminDeletePost,
+  deletePost,
+  diversifyByBoard,
+  editSeededPost,
+  fetchFeed,
+  fetchHomePosts,
+  fetchPost,
+  fetchRelated,
+  fetchWanted,
+  seedPost,
+  setVote,
+  updatePost,
+  updateReply,
+  withViewerFlags,
+  FEED_PAGE_SIZE,
+  POST_SELECT,
+} from '../api/posts';
 
 /*
  * The api layer against a recording stand-in for the Supabase query builder:
@@ -207,76 +224,70 @@ describe('fetchPost and writes', () => {
   });
 });
 
-describe('fetchPopularByStatus', () => {
-  it('queries live posts in a single status, checks official replies, and skips vote/follow lookups signed out', async () => {
+describe('fetchWanted and fetchHomePosts', () => {
+  it('reads the most upvoted open requests on live boards, skipping vote/follow lookups signed out', async () => {
     db.rows.post = [
-      { ...row('p1'), board_id: 'b1', type: 'feature', status: 'planned', created_at: '2026-10-01T00:00:00Z', vote_count: 12 },
-      { ...row('p2'), board_id: 'b2', type: 'bug', status: 'planned', created_at: '2026-10-02T00:00:00Z', vote_count: 4 },
+      { ...row('p1'), board_id: 'b1', status: 'open', vote_count: 12 },
+      { ...row('p2'), board_id: 'b2', status: 'under_review', vote_count: 4 },
     ];
-    db.rows.reply = [{ post_id: 'p2' }];
-
-    const out = await fetchPopularByStatus('planned', null, 6);
+    const out = await fetchWanted(20, null);
     const q = only('post');
     expect(has(q, 'eq', 'board.status', 'live')).toBe(true);
-    expect(has(q, 'eq', 'status', 'planned')).toBe(true);
+    expect(has(q, 'in', 'status', ['open', 'under_review'])).toBe(true);
     expect(has(q, 'is', 'hidden_at', null)).toBe(true);
     expect(has(q, 'order', 'vote_count', { ascending: false })).toBe(true);
-    expect(has(q, 'limit', 24)).toBe(true);
-    expect(has(only('reply'), 'eq', 'is_official', true)).toBe(true);
-    expect(has(only('reply'), 'is', 'parent_id', null)).toBe(true);
+    expect(has(q, 'limit', 20)).toBe(true);
     expect(db.calls.vote).toBeUndefined();
     expect(db.calls.follow).toBeUndefined();
-    expect(out.map((p) => [p.id, p.has_official_reply, p.voted, p.following])).toEqual([
-      ['p1', false, false, false],
-      ['p2', true, false, false],
+    expect(out.map((p) => [p.id, p.voted])).toEqual([
+      ['p1', undefined],
+      ['p2', undefined],
     ]);
   });
 
-  it('spreads posts across distinct boards first before taking repeats, and falls back when only one board has posts', async () => {
-    db.rows.post = [
-      { ...row('a1'), board_id: 'b1' },
-      { ...row('a2'), board_id: 'b1' },
-      { ...row('a3'), board_id: 'b1' },
-      { ...row('a4'), board_id: 'b1' },
-      { ...row('b1'), board_id: 'b2' },
-      { ...row('c1'), board_id: 'b3' },
-      { ...row('b2'), board_id: 'b2' },
-    ];
-    const spread = await fetchPopularByStatus('open', null, 5);
-    expect(spread.map((p) => p.id)).toEqual(['a1', 'b1', 'c1', 'a2', 'b2']);
-
-    db.rows.post = [
-      { ...row('s1'), board_id: 'only' },
-      { ...row('s2'), board_id: 'only' },
-      { ...row('s3'), board_id: 'only' },
-      { ...row('s4'), board_id: 'only' },
-    ];
-    const single = await fetchPopularByStatus('open', null, 4);
-    expect(single.map((p) => p.id)).toEqual(['s1', 's2', 's3', 's4']);
-  });
-
   it('decorates viewer vote and follow state when signed in', async () => {
-    db.rows.post = [{ ...row('p1'), board_id: 'b1', type: 'bug', status: 'in_progress', created_at: '2026-10-01T00:00:00Z', vote_count: 8 }];
+    db.rows.post = [{ ...row('p1'), board_id: 'b1' }, { ...row('p2'), board_id: 'b1' }];
     db.rows.vote = [{ post_id: 'p1' }];
     db.rows.follow = [{ target_id: 'p1' }];
-    db.rows.reply = [{ post_id: 'p1' }];
 
-    const [p] = await fetchPopularByStatus('in_progress', 'me', 6);
-    expect(p).toMatchObject({ id: 'p1', voted: true, following: true, has_official_reply: true });
+    const [p1, p2] = await fetchHomePosts(60, 'me');
+    expect(p1).toMatchObject({ id: 'p1', voted: true, following: true });
+    expect(p2).toMatchObject({ id: 'p2', voted: false, following: false });
     expect(has(only('vote'), 'eq', 'user_id', 'me')).toBe(true);
     expect(has(only('follow'), 'eq', 'user_id', 'me')).toBe(true);
+    const q = only('post');
+    expect(has(q, 'neq', 'status', 'merged')).toBe(true);
+    expect(has(q, 'order', 'created_at', { ascending: false })).toBe(true);
+    expect(has(q, 'limit', 60)).toBe(true);
   });
 
-  it('short-circuits without querying replies, votes, or follows when empty', async () => {
+  it('short-circuits without querying votes or follows when empty', async () => {
     db.rows.post = [];
-    expect(await fetchPopularByStatus('shipped', 'me', 6)).toEqual([]);
-    expect(db.calls.reply).toBeUndefined();
+    expect(await withViewerFlags([], 'me')).toEqual([]);
+    expect(await fetchWanted(20, 'me')).toEqual([]);
     expect(db.calls.vote).toBeUndefined();
     expect(db.calls.follow).toBeUndefined();
   });
 
   it('throws when the post query fails', async () => {
     db.errors.post = { message: 'boom' };
-    await expect(fetchPopularByStatus('under_review', null, 6)).rejects.toBeTruthy();
+    await expect(fetchHomePosts(60, null)).rejects.toBeTruthy();
+  });
+});
+
+describe('diversifyByBoard', () => {
+  it('spreads posts across distinct boards first before taking repeats, and falls back when only one board has posts', () => {
+    const rows = [
+      { id: 'a1', board_id: 'b1' },
+      { id: 'a2', board_id: 'b1' },
+      { id: 'a3', board_id: 'b1' },
+      { id: 'a4', board_id: 'b1' },
+      { id: 'b1', board_id: 'b2' },
+      { id: 'c1', board_id: 'b3' },
+      { id: 'b2', board_id: 'b2' },
+    ];
+    expect(diversifyByBoard(rows, 5).map((p) => p.id)).toEqual(['a1', 'b1', 'c1', 'a2', 'b2']);
+    const single = [1, 2, 3, 4].map((i) => ({ id: `s${i}`, board_id: 'only' }));
+    expect(diversifyByBoard(single, 4).map((p) => p.id)).toEqual(['s1', 's2', 's3', 's4']);
   });
 });

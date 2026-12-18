@@ -26,6 +26,8 @@ import {
 } from '../api';
 import { cx } from '../lib/cx';
 import { trapTab } from '../lib/focus';
+import { stepActive } from '../lib/listbox';
+import { useDebounced } from '../lib/useDebounced';
 import { useViewer } from '../lib/viewer';
 import { useAddProduct } from '../products/AddProductDialog';
 import { BoardAvatar, HubAvatar, Icon, IconButton, StatusPill, TYPE_META, UserAvatar, VerifiedBadge } from '../ui';
@@ -305,7 +307,7 @@ export function SearchWell({
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && open && count) {
       e.preventDefault();
       const d = e.key === 'ArrowDown' ? 1 : -1;
-      setActive((i) => (i < 0 ? (d > 0 ? 0 : count - 1) : (i + d + count) % count));
+      setActive((i) => stepActive(i, d, count));
     } else if (e.key === 'Escape' && open) {
       e.preventDefault();
       e.stopPropagation();
@@ -471,13 +473,8 @@ function SearchModalBody({
 }) {
   const { viewer } = useViewer();
   const term = q.trim();
-  const [debounced, setDebounced] = useState(term);
+  const debounced = useDebounced(term, 150);
   const [catFilter, setCatFilter] = useState<'all' | BoardCategory>('all');
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(term), 150);
-    return () => clearTimeout(t);
-  }, [term]);
 
   const boardsQuery = useBoards();
   const hubsQuery = useHubs();

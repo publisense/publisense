@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { useDmUnread, useMessagesEnabled, useUnreadCount } from '../api';
 import { cx } from '../lib/cx';
@@ -34,7 +35,9 @@ export function TopBar({ showNavToggle = true, drawerOnly = false }: { showNavTo
   useShortcut('c', onPost);
   useShortcut('[', toggle, { enabled: showNavToggle });
 
-  const showSearch = pathname !== '/search' && pathname !== '/';
+  // On `/` the page has its own search; signed out, the bar's search fades in once the hero search scrolls away.
+  const pastHero = usePastHeroSearch(pathname === '/' && ready && !viewer);
+  const showSearch = pathname !== '/search' && (pathname !== '/' || pastHero);
 
   return (
     <HeaderFrame
@@ -150,4 +153,25 @@ function MessagesLink({ count }: { count: number }) {
       ) : null}
     </NavLink>
   );
+}
+
+/** True once `#hero-search-anchor` (the signed-out Home's hero search) has scrolled under the top bar. */
+function usePastHeroSearch(enabled: boolean): boolean {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    setPast(false);
+    if (!enabled || typeof IntersectionObserver !== 'function') return;
+    const target = document.getElementById('hero-search-anchor');
+    if (!target) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setPast(!entry.isIntersecting);
+      },
+      { rootMargin: '-48px 0px 0px 0px', threshold: 0 },
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, [enabled]);
+  return enabled && past;
 }

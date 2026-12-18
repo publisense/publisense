@@ -396,7 +396,7 @@ describe('helpers', () => {
     expect(compactCount(12_400)).toBe('12k');
   });
 
-  it('summarizes categories in canonical order, live boards only, top 3 by followers then posts', () => {
+  it('summarizes categories in canonical order, live boards only, top 3 by posts then followers', () => {
     const out = summarizeCategories([
       board({ id: 'c1', name: 'Zed', category: 'code', follower_count: 10, post_count: 5 }),
       board({ id: 'c2', name: 'Cursor', category: 'code', follower_count: 100, post_count: 1 }),
@@ -406,10 +406,13 @@ describe('helpers', () => {
       board({ id: 'a1', name: 'Claude', category: 'ai', follower_count: 50 }),
       board({ id: 'n1', name: 'Uncategorized', category: null, follower_count: 50 }),
     ]);
-    expect(out).toEqual([
-      { category: 'ai', label: 'AI assistants', count: 1, examples: ['Claude'] },
-      { category: 'code', label: 'Code editors', count: 4, examples: ['Cursor', 'VS Code', 'Zed'] },
+    expect(out.map((c) => [c.category, c.label, c.count, c.top.map((b) => b.name)])).toEqual([
+      ['ai', 'AI assistants', 1, ['Claude']],
+      ['code', 'Code editors', 4, ['VS Code', 'Zed', 'Cursor']],
     ]);
+    expect(out[1]?.boardIds).toEqual(['c1', 'c2', 'c3', 'c4']);
+    // Home orders by size instead.
+    expect(summarizeCategories(out.flatMap((c) => c.top), { order: 'size' }).map((c) => c.category)).toEqual(['code', 'ai']);
   });
 });
 

@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchBoard,
   fetchBoards,
@@ -20,14 +20,11 @@ import {
   createPost,
   seedPost,
   fetchChangelog,
-  fetchPopularByStatus,
   fetchPostList,
   fetchRoadmap,
   fetchSimilar,
   fetchWanted,
-  POPULAR_STATUSES,
   type NewPost,
-  type PopularStatus,
   type PostListParams,
   type SeedPost,
 } from './posts';
@@ -49,9 +46,8 @@ export const boardKeys = {
   roadmap: (ids: string[]) => ['roadmap', ids.join(',')] as const,
   changelog: (ids: string[]) => ['changelog', ids.join(',')] as const,
   trending: ['trending'] as const,
-  wanted: ['wanted'] as const,
-  popularByStatus: (status: PopularStatus, limit: number, viewerId: string | null) =>
-    ['posts', 'popular', status, limit, viewerId ?? 'anon'] as const,
+  /** Under ['posts'] so an upvote patches the list in place. */
+  wanted: ['posts', 'wanted'] as const,
   team: (boardId: string, viewerId: string | null) => ['board-team', boardId, viewerId ?? 'anon'] as const,
   follows: (viewerId: string | null) => ['scope-follows', viewerId ?? 'anon'] as const,
 };
@@ -93,26 +89,12 @@ export function useTrending(boards: Board[] | undefined, limit = 4) {
   });
 }
 
-export function useWanted(enabled = true) {
-  return useQuery({ queryKey: boardKeys.wanted, queryFn: () => fetchWanted(), enabled, staleTime: 60_000 });
-}
-
-export function usePopularByStatus(status: PopularStatus, viewerId: string | null, limit = 6, enabled = true) {
+export function useWanted(enabled = true, viewerId: string | null = null) {
   return useQuery({
-    queryKey: boardKeys.popularByStatus(status, limit, viewerId),
-    queryFn: () => fetchPopularByStatus(status, viewerId, limit),
+    queryKey: [...boardKeys.wanted, viewerId ?? 'anon'],
+    queryFn: () => fetchWanted(20, viewerId),
     enabled,
     staleTime: 60_000,
-  });
-}
-
-export function useAllPopularByStatus(viewerId: string | null, limit = 6) {
-  return useQueries({
-    queries: POPULAR_STATUSES.map((status) => ({
-      queryKey: boardKeys.popularByStatus(status, limit, viewerId),
-      queryFn: () => fetchPopularByStatus(status, viewerId, limit),
-      staleTime: 60_000,
-    })),
   });
 }
 

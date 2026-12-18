@@ -5,6 +5,10 @@ import {
   deletePost,
   deleteReply,
   fetchFeed,
+  fetchHomePosts,
+  fetchJustShipped,
+  fetchPostSummary,
+  fetchTopPostsOn,
   fetchPost,
   fetchPostTitle,
   fetchRelated,
@@ -39,6 +43,10 @@ export const postKeys = {
   title: (id: string) => ['post-title', id] as const,
   replies: (postId: string) => ['replies', postId] as const,
   status: (postId: string) => ['status_events', postId] as const,
+  home: (limit: number, viewerId: string | null) => ['posts', 'home', 'latest', limit, viewerId ?? 'anon'] as const,
+  shipped: (days: number) => ['posts', 'home', 'shipped', days] as const,
+  topOn: (ids: string[], limit: number) => ['posts', 'home', 'topOn', ids.join(','), limit] as const,
+  summary: (id: string) => ['posts', 'summary', id] as const,
 };
 
 /** Any voteable post summary or full post cached under ['posts', …]. */
@@ -143,6 +151,33 @@ export function useStatusEvents(postId: string | undefined, enabled: boolean) {
     queryKey: postKeys.status(postId ?? ''),
     queryFn: () => fetchStatusEvents(postId ?? ''),
     enabled: Boolean(postId) && enabled,
+  });
+}
+
+/** Newest live posts for Home's Top posts, with the viewer's upvotes when signed in. */
+export function useHomePosts(limit = 60, viewerId: string | null = null) {
+  return useQuery({ queryKey: postKeys.home(limit, viewerId), queryFn: () => fetchHomePosts(limit, viewerId), staleTime: 60_000 });
+}
+
+export function useJustShipped(days = 90) {
+  return useQuery({ queryKey: postKeys.shipped(days), queryFn: () => fetchJustShipped(days), staleTime: 5 * 60_000 });
+}
+
+export function useTopPostsOn(boardIds: string[], limit = 3, enabled = true) {
+  return useQuery({
+    queryKey: postKeys.topOn(boardIds, limit),
+    queryFn: () => fetchTopPostsOn(boardIds, limit),
+    enabled: enabled && boardIds.length > 0,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function usePostSummary(id: string | null) {
+  return useQuery({
+    queryKey: postKeys.summary(id ?? ''),
+    queryFn: () => fetchPostSummary(id ?? ''),
+    enabled: Boolean(id),
+    staleTime: 10 * 60_000,
   });
 }
 

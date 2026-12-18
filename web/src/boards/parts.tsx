@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
+  ago,
+  CATEGORIES,
   compactCount,
   logoSrc,
   plural,
@@ -8,10 +10,12 @@ import {
   useIsFollowing,
   useScopeFollow,
   type Board,
+  type CategorySummary,
   type FollowTarget,
   type Hub,
   type PostSummary,
 } from '../api';
+import { boardStats } from '../home/homeData';
 import { cx } from '../lib/cx';
 import { useViewer } from '../lib/viewer';
 import { useRequireAuth } from '../shell/auth';
@@ -256,63 +260,102 @@ export function PostRow({ post }: { post: PostSummary }) {
  * Post count shows only above zero (#156); a board with no posts yet shows when
  * it was added instead, so the card footer is never blank or "0 posts".
  */
-export function BoardCard({ board, now = new Date() }: { board: Board; now?: Date }) {
-  const addedDays = Math.floor((now.getTime() - new Date(board.created_at).getTime()) / 86400_000);
-  const quiet = board.post_count <= 0;
-  const age = shortAge(board.created_at, now);
-  const added =
-    addedDays >= 0 && addedDays <= 7
-      ? `Added ${addedDays === 0 ? 'today' : `${addedDays}d ago`}`
-      : quiet
-        ? `Added ${/^\d+w$/.test(age) ? `${age} ago` : age}`
-        : null;
+// Category labels as the category pages print them.
+const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.filter((c) => c.value !== 'all').map((c) => [c.value, c.label])) as Record<string, string>;
+
+/**
+ * A product board as a card (Home's Trending products, a category page): logo, name,
+ * category, two lines of tagline, then posts and followers (or, at zero, when it was
+ * added) beside Follow. The whole
+ * card links to the board.
+ */
+export function BoardCard({ board, showCategory = true, now }: { board: Board; showCategory?: boolean; now?: Date }) {
+  const category = showCategory && board.category ? CATEGORY_LABELS[board.category] : null;
+  // A quiet board says how new it is instead of showing zero counters (#156).
+  const stats = boardStats(board, compactCount) || `Added ${ago(board.created_at, now)}`;
   return (
-    <article className="relative flex h-full min-w-0 flex-col gap-3 rounded-md border border-line bg-card p-4 transition-colors duration-120 hover:border-line-strong hover:bg-subtle/35">
+    <article className="relative flex h-full w-full min-w-0 flex-col rounded-lg border border-line bg-card p-5 transition-colors duration-120 hover:border-line-strong">
       <div className="flex min-w-0 items-center gap-3">
-        <BoardAvatar name={board.name} color={board.color} logoSrc={logoSrc(board)} size="xl" decorative />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <Link
-            to={`/b/${board.slug}`}
-            className="inline-flex min-w-0 items-center gap-1 text-md font-semibold text-ink no-underline after:absolute after:inset-0"
-          >
+        <BoardAvatar name={board.name} color={board.color} logoSrc={logoSrc(board)} size="lg" decorative />
+        <div className="flex min-w-0 flex-col">
+          <Link to={`/b/${board.slug}`} className="inline-flex min-w-0 items-center gap-1 text-md font-semibold text-ink no-underline after:absolute after:inset-0">
             <span className="truncate">{board.name}</span>
             {board.claimed_at ? <VerifiedBadge size="sm" /> : null}
           </Link>
-          {/* Two lines, not one: the board page shows the tagline in full, and a one-line cut hid
-              the second half of most of them (median 35 characters). Only very long marketing
-              copy still clamps, so cards in a row keep a common height. */}
-          <span className="line-clamp-2 text-sm text-ink-muted wrap-anywhere">{board.tagline}</span>
-        </span>
-        <FollowScopeButton target="board" id={board.id} name={board.name} size="sm" className="relative z-1" />
+          {category ? <span className="truncate text-sm text-ink-muted">{category}</span> : null}
+        </div>
       </div>
-      <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
-        {board.post_count > 0 ? (
-          <span>
-            <b className="font-semibold text-ink">{compactCount(board.post_count)}</b> {board.post_count === 1 ? 'post' : 'posts'}
-          </span>
-        ) : null}
-        {added ? <span>{added}</span> : null}
+      <p className="m-0 mt-4 mb-5 line-clamp-2 min-h-8 text-base text-ink-secondary wrap-anywhere">{board.tagline}</p>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3">
+        <span className="min-w-0 truncate font-mono text-xs text-ink-muted">{stats}</span>
+        <FollowScopeButton target="board" id={board.id} name={board.name} size="sm" className="relative z-1 max-sm:h-tap" />
       </div>
     </article>
   );
 }
 
-/** Section with the mockup's heading row (title left, note/action right). */
+/** A category as a card (Home's Browse by category, the Categories page): name, product count and up to three logos. */
+export function CategoryCard({ category }: { category: CategorySummary }) {
+  return (
+    <Link
+      to={`/c/${category.category}`}
+      className="flex h-full w-full flex-col justify-between gap-6 rounded-lg border border-line bg-card p-5 text-ink no-underline transition-colors duration-120 hover:border-line-strong max-md:p-4"
+    >
+      <span className="min-w-0">
+        <span className="block truncate text-md font-semibold">{category.label}</span>
+        <span className="block font-mono text-xs text-ink-muted">{plural(category.count, 'product')}</span>
+      </span>
+      <span className="flex" aria-hidden="true">
+        {category.top.map((b, i) => (
+          <BoardAvatar key={b.id} name={b.name} color={b.color} logoSrc={logoSrc(b)} size="md" decorative ring className={i > 0 ? '-ml-2' : undefined} />
+        ))}
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * A titled section. `page` is the compact heading app pages use (title left, note or
+ * action right); `home` is Home's larger heading with a subline under it.
+ */
 export function Section({
   title,
   note,
+  sub,
   action,
   children,
   id,
+  variant = 'page',
+  className,
 }: {
   title: string;
   note?: ReactNode;
+  sub?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   id: string;
+  variant?: 'page' | 'home';
+  className?: string;
 }) {
+  if (variant === 'home') {
+    return (
+      <section aria-labelledby={id} className={cx('py-9 max-sm:py-8', className)}>
+        {/* Title and "See all" share a row at every width; the subline sits under both. */}
+        <div className="mb-6">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id={id} className="m-0 text-xl font-semibold text-ink">
+              {title}
+            </h2>
+            {action ? <div className="shrink-0">{action}</div> : null}
+          </div>
+          {sub ? <p className="m-0 mt-1 text-base text-ink-secondary">{sub}</p> : null}
+        </div>
+        {children}
+      </section>
+    );
+  }
   return (
-    <section aria-labelledby={id} className="mb-6">
+    <section aria-labelledby={id} className={cx('mb-6', className)}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 id={id} className="m-0 text-md font-semibold text-ink">
           {title}
@@ -321,8 +364,22 @@ export function Section({
         {note ? <span className="text-sm text-ink-muted max-sm:hidden">{note}</span> : null}
         {action ? <div className="text-sm text-ink-muted">{action}</div> : null}
       </div>
+      {sub ? <p className="m-0 mb-3 text-sm text-ink-muted">{sub}</p> : null}
       {children}
     </section>
+  );
+}
+
+/** "See all →" beside a Home section title. */
+export function SeeAll({ to, children = 'See all' }: { to: string; children?: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex items-center gap-1 text-base text-ink-secondary no-underline transition-colors duration-120 hover:text-brand max-sm:min-h-tap"
+    >
+      {children}
+      <Icon name="arrow-right" size={14} />
+    </Link>
   );
 }
 

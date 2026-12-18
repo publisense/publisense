@@ -13,7 +13,7 @@ import { TEST_VIEWER } from './renderApp';
 
 // FOUNDATION §9, with sample params. Each must render a page heading, not NotFound.
 const CASES: Array<[string, string]> = [
-  ['/', 'Find any product. Shape what ships next.'],
+  ['/', 'Feature requests and bugs for the products you use.'],
   ['/feed', 'Feed'],
   ['/categories', 'Categories'],
   ['/c/dev', 'Dev platforms'],
@@ -205,6 +205,10 @@ describe('routes', () => {
     const main = document.getElementById('main')!;
     expect(main.className).toContain('max-w-content');
     expect(main.className).not.toContain('max-w-wide');
+    // The footer under a narrow page still spans the wide frame, so it keeps one row.
+    const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
+    expect(footer.querySelector('.max-w-wide')).toBeTruthy();
+    expect(footer.querySelector('.max-w-content')).toBeNull();
   });
 
   it.each(LANDING)('%s signed out uses TopBar without NavRail or sidebar toggle, with the landing content and footer', (path) => {
@@ -225,10 +229,12 @@ describe('routes', () => {
     expect(within(footer).queryByText('Publisense · Public feedback index')).toBeNull();
     expect(within(footer).queryByRole('button', { name: 'Claim a product' })).toBeNull();
     expect(within(footer).getByRole('link', { name: 'About' }).getAttribute('href')).toBe('/about');
+    expect(within(footer).getByRole('link', { name: 'Publisense on X (@publisensehq)' }).getAttribute('href')).toBe('https://x.com/publisensehq');
+    expect(footer.querySelector('.max-w-wide')).toBeTruthy();
   });
 
   // The site pages are standalone website pages: a header with brand, About · Terms · Privacy
-  // and Sign in, no nav rail, no tab bar, no right rail, the reading column and a footer.
+  // and Sign in, no nav rail, no tab bar, no right rail, the reading column and the wide footer.
   it.each(SITE)('%s uses the website header instead of the app nav', (path) => {
     renderAt(path);
     expect(screen.queryByRole('complementary', { name: 'Main navigation' })).toBeNull();
@@ -243,8 +249,14 @@ describe('routes', () => {
     if (path === '/about' || path === '/terms' || path === '/privacy') {
       expect(within(legal).getByRole('link', { current: 'page' }).getAttribute('href')).toBe(path);
     }
-    expect(screen.getAllByRole('navigation', { name: 'Legal links' })).toHaveLength(1);
-    expect(screen.getByText('© 2026 Publisense').className).toContain('text-center');
+    expect(within(header).getAllByRole('navigation', { name: 'Legal links' })).toHaveLength(1);
+    // The same site footer as the app pages, on the wide frame (one row, as on Home),
+    // while the page itself keeps the reading column.
+    const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
+    expect(within(footer).getByText('© 2026 Publisense')).toBeTruthy();
+    expect(within(footer).getByRole('link', { name: 'Claim a board' }).getAttribute('href')).toBe('/teams');
+    expect(footer.querySelector('.max-w-wide')).toBeTruthy();
+    expect(footer.querySelector('.max-w-content')).toBeNull();
     const main = document.getElementById('main')!;
     expect(main.className).toContain('max-w-content');
     expect(main.className).not.toContain('max-w-wide');
