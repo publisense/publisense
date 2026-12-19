@@ -5,6 +5,18 @@
   "outputDirectory": "dist",
   "ignoreCommand": "if [ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git cat-file -e \"$VERCEL_GIT_PREVIOUS_SHA^{commit}\" 2>/dev/null; then git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- .; else exit 1; fi",
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/b/cursor",
+      "destination": "/b/grok-build",
+      "permanent": true
+    },
+    {
+      "source": "/b/cursor/:path*",
+      "destination": "/b/grok-build/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/badge/:slug.svg",
