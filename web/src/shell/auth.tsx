@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { recordEvent } from '../api/analytics';
+import { markSignInOpened, noteViewerForFunnel } from '../api/funnel';
 import { clearPendingAuthAction, savePendingAuthAction, type PendingAuthActionInput } from '../lib/pendingAuthAction';
 import { useViewer } from '../lib/viewer';
 import { AuthDialog, type AuthCloseReason, type AuthMode } from './AuthDialog';
@@ -35,6 +36,12 @@ const AuthContext = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const { viewer } = useViewer();
+  const viewerId = viewer?.id ?? null;
+  // Honest funnel (0080): a viewer appearing after sign-in was opened or started in this visit.
+  useEffect(() => {
+    noteViewerForFunnel(viewerId);
+  }, [viewerId]);
   const locationRef = useRef(`${location.pathname}${location.search}`);
   locationRef.current = `${location.pathname}${location.search}`;
 
@@ -62,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ? { ...opts.pendingAction, returnPath: opts.pendingAction.returnPath ?? locationRef.current }
       : null;
     recordEvent('auth_open', { meta: { trigger: (reason || mode).slice(0, 40) } });
+    markSignInOpened();
     setState((s) => ({ open: true, mode, reason, key: s.key + 1 }));
   }, []);
 

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient, type SupabaseClientOptions } from '@supabase/supabase-js';
+import { markAuthReturn } from './funnelFlags';
 import { isRecoveryRedirect, recoverySignal, shouldDetectSessionInUrl, stripTrailingHash } from './recovery';
 
 /**
@@ -26,6 +27,9 @@ export const authClientOptions: SupabaseClientOptions<'public'> = {
     autoRefreshToken: true,
     detectSessionInUrl: (_url: URL, params: Record<string, string>) => {
       if (isRecoveryRedirect(params)) recoverySignal.mark();
+      // An OAuth or email sign-in link brought a session back (not a password reset):
+      // the funnel counts the viewer that appears next as a completed sign-in (0080).
+      else if (params.access_token) markAuthReturn();
       const detect = shouldDetectSessionInUrl(params);
       if (detect && typeof window !== 'undefined') {
         window.addEventListener('hashchange', () => stripTrailingHash(), { once: true });

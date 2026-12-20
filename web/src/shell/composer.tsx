@@ -60,6 +60,7 @@ import { AddImagesButton, DraftImages, imageFiles, useImageDraft } from '../post
 import { PlatformField } from '../posts/PlatformField';
 import { VoteButton } from '../posts/VoteButton';
 import { AlertDialog, BoardAvatar, Button, Dialog, IconButton, Field, Icon, Input, Menu, MenuItemRadio, STATUS_META, TYPE_META, useToast } from '../ui';
+import { recordGuestPostSubmit } from '../api/funnel';
 import { useAuthDialog } from './auth';
 import { useAddProduct } from '../products/AddProductDialog';
 
@@ -304,6 +305,7 @@ function Composer({ opts, onClose, onOpenDraft }: { opts: ComposerOptions; onClo
     if (!viewer) {
       // Signed out: keep what they wrote, ask them to sign in, and reopen it after.
       savePostDraft(null, { draftId: null, board: board.slug, type, platform, title, body, images: [] });
+      recordGuestPostSubmit(board.id);
       onClose();
       openAuth('signup', 'post feedback', {
         pendingAction: { type: 'post', board: board.slug, hub: opts.hub, title },

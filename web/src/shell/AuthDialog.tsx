@@ -13,6 +13,7 @@ import {
   suggestHandle,
   useAuthCapabilities,
 } from '../api';
+import { recordSignInStarted } from '../api/funnel';
 import { BrandGlyph, Button, Dialog, Icon, Input, PasswordInput, useToast } from '../ui';
 
 /**
@@ -208,6 +209,7 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason, onBe
         return;
       }
       if (mode === 'signin') {
+        void recordSignInStarted('email');
         onBeforeSubmit?.();
         const r = await signInWithPassword(email, password);
         if (r.error) return fail(r.error);
@@ -215,6 +217,7 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason, onBe
         toast('Signed in');
         return;
       }
+      void recordSignInStarted('email');
       onBeforeSubmit?.();
       const baseHandle = suggestHandle(email);
       const handle = baseHandle.length >= 3 ? baseHandle : `${baseHandle}_user`.slice(0, 24);
@@ -288,6 +291,9 @@ export function AuthDialog({ open, onClose, initialMode = 'signin', reason, onBe
     setGoogleBusy(true);
     onBeforeSubmit?.();
     try {
+      // Google redirects away next: give the event a moment to leave first (at most 300 ms).
+      const sent = recordSignInStarted('google');
+      if (sent) await sent;
       const r = await signInWithGoogle();
       if (r.error) setError(r.error);
     } finally {
