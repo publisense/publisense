@@ -51,6 +51,7 @@ import { cx } from '../lib/cx';
 import {
   clearPostDraft,
   consumePendingComposerIntent,
+  adoptGuestPostDraft,
   loadPostDraft,
   savePostDraft,
 } from '../lib/postDraft';
@@ -115,7 +116,6 @@ const ComposerContext = createContext<ComposerCtx | null>(null);
 
 export function ComposerProvider({ children }: { children: ReactNode }) {
   const { viewer } = useViewer();
-  const { openAuth } = useAuthDialog();
   const [state, setState] = useState<{ open: boolean; opts: ComposerOptions; key: number }>({ open: false, opts: {}, key: 0 });
   const openComposer = useCallback(
     (opts?: ComposerOptions) => {
@@ -124,16 +124,16 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
         opts && typeof opts === 'object' && !('nativeEvent' in opts)
           ? { board: opts.board, hub: opts.hub, title: opts.title, firstPost: opts.firstPost, onClaim: opts.onClaim, seed: opts.seed, draft: opts.draft }
           : {};
+      // Signed out, the composer still opens: visitors write first and sign in at Post.
+      // Drafts, images and seeding stay signed-in only.
       if (!viewer) {
-        openAuth('signup', 'post feedback', {
-          pendingAction: { type: 'post', board: clean.board, hub: clean.hub, title: clean.title },
-        });
-        return;
+        delete clean.draft;
+        delete clean.seed;
       }
       recordEvent('composer_open');
       setState((s) => ({ open: true, opts: clean, key: s.key + 1 }));
     },
-    [viewer, openAuth],
+    [viewer],
   );
   useEffect(() => {
     if (!viewer || state.open) return;
@@ -178,6 +178,7 @@ const TYPES: Array<{ value: PostType; desc: string }> = [
 
 function Composer({ opts, onClose, onOpenDraft }: { opts: ComposerOptions; onClose: () => void; onOpenDraft: (d: SavedDraft) => void }) {
   const { viewer } = useViewer();
+  const { openAuth } = useAuthDialog();
   const navigate = useNavigate();
   const { toast } = useToast();
   const boards = useBoards();
@@ -200,7 +201,11 @@ function Composer({ opts, onClose, onOpenDraft }: { opts: ComposerOptions; onClo
         }
       : opts.seed
         ? null
-        : loadPostDraft(viewer?.id ?? null),
+        : (() => {
+            // What they wrote signed out comes back once they've signed in.
+            if (viewer) adoptGuestPostDraft(viewer.id);
+            return loadPostDraft(viewer?.id ?? null);
+          })(),
   );
   const [draftId, setDraftId] = useState<string | null>(draft?.draftId ?? null);
   const savedDrafts = useDrafts(viewer?.id ?? null, !opts.seed);
@@ -296,6 +301,15 @@ function Composer({ opts, onClose, onOpenDraft }: { opts: ComposerOptions; onClo
     setSourceError(badSource);
     if (Object.keys(found).length || badSource || !board || !type) return;
     if (!seeding && (images.uploading || images.failed)) return;
+    if (!viewer) {
+      // Signed out: keep what they wrote, ask them to sign in, and reopen it after.
+      savePostDraft(null, { draftId: null, board: board.slug, type, platform, title, body, images: [] });
+      onClose();
+      openAuth('signup', 'post feedback', {
+        pendingAction: { type: 'post', board: board.slug, hub: opts.hub, title },
+      });
+      return;
+    }
     setFailure(null);
     create.mutate(
       seeding ? { boardId: board.id, type, title, body, platform, sourceUrl, postedOn: postedOn || null, sourceAuthor: sourceAuthor || null }
@@ -369,6 +383,12 @@ function Composer({ opts, onClose, onOpenDraft }: { opts: ComposerOptions; onClo
   };
   const saveAndClose = async () => {
     if (images.uploading) return;
+    if (!viewerId) {
+      // Signed out there are no Drafts yet: the copy on this device is the draft.
+      onClose();
+      toast('Saved on this device');
+      return;
+    }
     if (await saveToDrafts()) {
       onClose();
       toast('Saved to Drafts');
@@ -398,7 +418,9 @@ function Composer({ opts, onClose, onOpenDraft }: { opts: ComposerOptions; onClo
   const showDrafts = view === 'drafts';
   const footNote = seeding
     ? `Shows as the board’s post, from ${isSourceUrl(sourceUrl) ? sourceLabel(sourceUrl) : 'the source'}, with no author`
-    : null;
+    : !viewerId
+      ? 'You’ll sign in when you post. What you wrote is kept.'
+      : null;
 
   return (
     <Dialog
@@ -677,7 +699,7 @@ function Composer({ opts, onClose, onOpenDraft }: { opts: ComposerOptions; onClo
                 {errors.body}
               </p>
             ) : null}
-            {!seeding ? (
+            {!seeding && viewerId ? (
               <div className="flex flex-col gap-2 px-2 pb-2">
                 <DraftImages draft={images} />
                 <div className="flex items-center gap-2">

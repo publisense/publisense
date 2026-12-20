@@ -76,12 +76,37 @@ beforeEach(() => {
 });
 
 describe('composer', () => {
-  it('asks a signed-out visitor to create an account instead of opening', async () => {
+  it('lets a signed-out visitor write first, and asks them to sign in only at Post', async () => {
     renderComposer(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Open composer' }));
+    const dialog = await open();
+    expect(within(dialog).getByText('You’ll sign in when you post. What you wrote is kept.')).toBeTruthy();
+    // Images need an account, so the add-images control is not offered signed out.
+    expect(within(dialog).queryByRole('button', { name: /screenshot/i })).toBeNull();
+
+    await chooseSupabase(dialog);
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Title' }), { target: { value: 'Branching for preview databases' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Details/ }), { target: { value: 'One per pull request.' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Post' }));
+
     const auth = await screen.findByRole('dialog', { name: 'Post your feedback' });
     expect(within(auth).getByText('Already have an account?')).toBeTruthy();
-    expect(screen.queryByRole('dialog', { name: 'Post feedback' })).toBeNull();
+    expect(postsApi.createPost).not.toHaveBeenCalled();
+    const kept = JSON.parse(window.localStorage.getItem('publisense:post-draft:guest') ?? '{}') as { title?: string; body?: string; board?: string };
+    expect(kept.title).toBe('Branching for preview databases');
+    expect(kept.body).toBe('One per pull request.');
+    expect(kept.board).toBe(SUPABASE.slug);
+  });
+
+  it('reopens what a visitor wrote signed out once they are signed in', async () => {
+    window.localStorage.setItem(
+      'publisense:post-draft:guest',
+      JSON.stringify({ board: SUPABASE.slug, type: 'feature', platform: null, title: 'Branching for preview databases', body: 'One per pull request.', images: [] }),
+    );
+    renderComposer();
+    const dialog = await open();
+    expect((within(dialog).getByRole('textbox', { name: 'Title' }) as HTMLInputElement).value).toBe('Branching for preview databases');
+    expect((within(dialog).getByRole('textbox', { name: /Details/ }) as HTMLTextAreaElement).value).toBe('One per pull request.');
+    expect(window.localStorage.getItem('publisense:post-draft:guest')).toBeNull();
   });
 
   it('posts to the chosen board and opens the new post', async () => {
