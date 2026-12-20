@@ -1,7 +1,7 @@
 import type { Platform, PostType } from '../api';
 
 /**
- * The composer's crash copy: one per signed-in person, on this device
+ * The composer's crash copy: one per person (or one guest copy when signed out), on this device
  * (localStorage). Saved as they type, cleared when they post, save to Drafts
  * (0061) or delete; so if it is still here when the composer opens, the last one
  * closed without either (a reload, a crash) and it comes back. Images are paths already uploaded to the
@@ -20,14 +20,15 @@ export interface PostDraft {
 
 const PREFIX = 'publisense:post-draft:';
 
-const keyFor = (viewerId: string) => `${PREFIX}${viewerId}`;
+/** Signed-out visitors write too (Week 2 reset): their copy lives under one guest key until they sign in. */
+const GUEST = 'guest';
+const keyFor = (viewerId: string | null) => `${PREFIX}${viewerId ?? GUEST}`;
 
 export function isEmptyDraft(d: Pick<PostDraft, 'title' | 'body' | 'images'>): boolean {
   return !d.title.trim() && !d.body.trim() && d.images.length === 0;
 }
 
 export function loadPostDraft(viewerId: string | null): PostDraft | null {
-  if (!viewerId) return null;
   try {
     const raw = window.localStorage.getItem(keyFor(viewerId));
     if (!raw) return null;
@@ -48,7 +49,6 @@ export function loadPostDraft(viewerId: string | null): PostDraft | null {
 }
 
 export function savePostDraft(viewerId: string | null, draft: PostDraft): void {
-  if (!viewerId) return;
   try {
     if (isEmptyDraft(draft)) window.localStorage.removeItem(keyFor(viewerId));
     else window.localStorage.setItem(keyFor(viewerId), JSON.stringify(draft));
@@ -58,11 +58,45 @@ export function savePostDraft(viewerId: string | null, draft: PostDraft): void {
 }
 
 export function clearPostDraft(viewerId: string | null): void {
-  if (!viewerId) return;
   try {
     window.localStorage.removeItem(keyFor(viewerId));
   } catch {
     // ignore
+  }
+}
+
+/**
+ * After sign-in, what the visitor wrote while signed out becomes their own copy, so
+ * the composer reopens with it. A guest copy has no images (uploads need an account)
+ * and no saved-draft id.
+ */
+export function adoptGuestPostDraft(viewerId: string): void {
+  try {
+    const raw = window.localStorage.getItem(keyFor(null));
+    if (!raw) return;
+    window.localStorage.removeItem(keyFor(null));
+    const guest = loadFromRaw(raw);
+    if (guest) window.localStorage.setItem(keyFor(viewerId), JSON.stringify({ ...guest, draftId: null, images: [] }));
+  } catch {
+    // Storage blocked: nothing to carry over.
+  }
+}
+
+function loadFromRaw(raw: string): PostDraft | null {
+  try {
+    const d = JSON.parse(raw) as Partial<PostDraft>;
+    const draft: PostDraft = {
+      draftId: null,
+      board: typeof d.board === 'string' ? d.board : null,
+      type: d.type === 'bug' || d.type === 'feature' || d.type === 'friction' ? d.type : null,
+      platform: typeof d.platform === 'string' ? (d.platform as Platform) : null,
+      title: typeof d.title === 'string' ? d.title : '',
+      body: typeof d.body === 'string' ? d.body : '',
+      images: [],
+    };
+    return isEmptyDraft(draft) ? null : draft;
+  } catch {
+    return null;
   }
 }
 

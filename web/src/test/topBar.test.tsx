@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 describe('TopBar', () => {
-  it('shows brand, SearchWell, Post feedback and Sign in when signed out, and preserves /b/:slug composer intent across sign-in', async () => {
+  it('shows brand, SearchWell, Post feedback and Sign in when signed out, and opens the composer without asking to sign in first', async () => {
     renderWith(
       <ComposerProvider>
         <TopBar />
@@ -63,13 +63,11 @@ describe('TopBar', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
 
+    // Signed out, the composer opens straight away on the current board; sign-in waits for Post.
     fireEvent.click(screen.getByRole('button', { name: 'Post feedback' }));
-    const authDialog = await screen.findByRole('dialog', { name: 'Post your feedback' });
-    expect(within(authDialog).getByText('Already have an account?')).toBeTruthy();
-    // Nothing is stored until the visitor submits (Google or email), so an abandoned dialog leaves no stale action.
-    expect(window.localStorage.getItem('publisense:pending-auth-action')).toBeNull();
-
-    fireEvent.click(within(authDialog).getByRole('button', { name: 'Close' }));
+    const composer = await screen.findByRole('dialog', { name: 'Post feedback' });
+    expect(within(composer).getByText('You’ll sign in when you post. What you wrote is kept.')).toBeTruthy();
+    // Nothing is stored for sign-in until the visitor presses Post, so an abandoned composer leaves no stale action.
     expect(window.localStorage.getItem('publisense:pending-auth-action')).toBeNull();
   });
 
