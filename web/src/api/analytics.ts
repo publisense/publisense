@@ -31,6 +31,11 @@ export const ANALYTICS_KINDS = [
   'share_click',
   'auth_open',
   'auth_link_expired',
+  // Honest sign-up funnel (0080, api/funnel.ts)
+  'human',
+  'sign_in_started',
+  'sign_in_completed',
+  'guest_post_submit',
 ] as const;
 
 export type AnalyticsKind = (typeof ANALYTICS_KINDS)[number];
@@ -243,19 +248,19 @@ export async function fetchIsAnalyticsExcluded(): Promise<boolean> {
   }
 }
 
-/** Fire-and-forget first-party event logger. Never throws. */
-export function recordEvent(kind: AnalyticsKind, opts: RecordEventOptions = {}): void {
-  if (!hasSupabaseConfig || isAnalyticsExcluded()) return;
+/** Sends one event; resolves when the RPC settles, or returns null when nothing is sent. Never rejects. */
+function sendEvent(kind: AnalyticsKind, opts: RecordEventOptions = {}): Promise<void> | null {
+  if (!hasSupabaseConfig || isAnalyticsExcluded()) return null;
   try {
     const path = opts.path ?? (typeof window !== 'undefined' ? window.location.pathname : null);
-    if (path && (path === '/admin' || path.startsWith('/admin/'))) return;
+    if (path && (path === '/admin' || path.startsWith('/admin/'))) return null;
     const referrerHost =
       opts.referrerHost !== undefined
         ? opts.referrerHost
         : typeof document !== 'undefined'
           ? externalReferrerHost(document.referrer)
           : null;
-    void Promise.resolve(
+    return Promise.resolve(
       getSupabase().rpc('record_event', {
         p_visit_id: getVisitId(),
         p_kind: kind,
@@ -265,10 +270,31 @@ export function recordEvent(kind: AnalyticsKind, opts: RecordEventOptions = {}):
         p_referrer_host: referrerHost,
         p_meta: opts.meta ?? {},
       }),
-    ).catch(() => {});
+    ).then(
+      () => {},
+      () => {},
+    );
   } catch {
     /* never surface analytics errors to the user */
+    return null;
   }
+}
+
+/** Fire-and-forget first-party event logger. Never throws. */
+export function recordEvent(kind: AnalyticsKind, opts: RecordEventOptions = {}): void {
+  void sendEvent(kind, opts);
+}
+
+/**
+ * Like recordEvent, but returns a promise that resolves once the event is sent or
+ * after `maxWaitMs`, whichever comes first, or null when nothing is sent. For an
+ * event sent just before the page navigates away (the Google sign-in redirect), so
+ * the request is not cut off. Never rejects.
+ */
+export function recordEventBeforeLeaving(kind: AnalyticsKind, opts: RecordEventOptions = {}, maxWaitMs = 300): Promise<void> | null {
+  const sent = sendEvent(kind, opts);
+  if (!sent) return null;
+  return Promise.race([sent, new Promise<void>((resolve) => setTimeout(resolve, maxWaitMs))]);
 }
 
 // ------------------------------------------------------------------ Command Centre read model

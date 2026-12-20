@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { recordEvent } from '../api/analytics';
+import { startHumanSignal } from '../api/funnel';
 import { cx } from '../lib/cx';
 import { AuthProvider } from './auth';
 import { AuthLinkErrorWatcher } from './AuthLinkErrorWatcher';
@@ -52,6 +53,9 @@ export function AppShell() {
   const signedIn = Boolean(viewer);
   // App pages show the site footer to signed-out visitors only, and only once that is known.
   const showFooter = ready && !signedIn;
+
+  // Honest funnel (0080): 'human' once per visit on the first real interaction, never on load.
+  useEffect(() => startHumanSignal(), []);
 
   useEffect(() => {
     // Board pages (/b/:slug) log their own page_view with boardId once the board loads;

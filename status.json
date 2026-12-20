@@ -120,8 +120,8 @@
       }
     ],
     "webTests": {
-      "files": 67,
-      "cases": 862
+      "files": 68,
+      "cases": 871
     },
     "gates": [
       {
@@ -230,6 +230,13 @@
         "name": "Analytics rate-limit concurrency tests",
         "runs": [
           "bash scripts/test_analytics_rate_limit_concurrency.sh"
+        ],
+        "scripted": false
+      },
+      {
+        "name": "v2 sign-up funnel tests",
+        "runs": [
+          "psql -h localhost -U postgres -d publisense_ci -v ON_ERROR_STOP=1 -qtA -f supabase/tests/v2_signup_funnel_test.sql"
         ],
         "scripted": false
       },
