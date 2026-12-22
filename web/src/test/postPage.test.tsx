@@ -450,11 +450,22 @@ describe('replies', () => {
     expect(box.value).toBe('');
   });
 
-  it('signed out, focusing the reply box opens Create account with Join the conversation copy', async () => {
+  it('signed out, shows a Sign in to reply button that does not open auth on focus and restores focus on Escape', async () => {
     renderPost(makePost(), { signedIn: false });
-    fireEvent.focus(await screen.findByRole('textbox', { name: 'Add a reply' }));
+    const btn = await screen.findByRole('button', { name: 'Sign in to reply' });
+    expect(screen.queryByRole('textbox', { name: 'Add a reply' })).toBeNull();
+
+    btn.focus();
+    fireEvent.focus(btn);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(btn);
     const auth = await screen.findByRole('dialog', { name: 'Join the conversation' });
     expect(within(auth).getByText('Already have an account?')).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(btn);
   });
 
   it('lets the author edit and delete their reply', async () => {
@@ -561,6 +572,7 @@ describe('merged permalink (0043)', () => {
     // Closed: no voting, no reply box, no undo for a visitor.
     expect(screen.queryByRole('button', { name: 'Undo merge' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'Add a reply' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in to reply' })).toBeNull();
   });
 });
 

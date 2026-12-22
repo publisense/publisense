@@ -570,7 +570,8 @@ function EditReply({ postId, reply, onDone }: { postId: string; reply: Reply; on
 }
 
 /**
- * "Add a reply…": collapsed until focused (signed out, focusing opens sign-in).
+ * "Add a reply…": collapsed until focused; signed-out visitors see an explicit
+ * Sign in to reply button instead of focus-triggered auth (WCAG 3.2.1).
  * ⌘/Ctrl+Enter sends. A reply follows the post, as in the mockup.
  */
 export function ReplyComposer({
@@ -647,6 +648,26 @@ export function ReplyComposer({
     }
   };
 
+  if (!viewer) {
+    return (
+      <div className="relative pl-gutter">
+        <span className="absolute top-1 left-0">
+          <UserAvatar src={null} size={parentId ? 'sm' : 'md'} />
+        </span>
+        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border border-line bg-subtle px-3 py-1">
+          <p className="m-0 text-sm text-ink-muted">Sign in to join the conversation.</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => requireAuth('reply', { pendingAction: { type: 'reply', postId: post.id, parentId } })}
+          >
+            Sign in to reply
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative pl-gutter">
       <span className="absolute top-1 left-0">
@@ -668,13 +689,7 @@ export function ReplyComposer({
         placeholder="Add a reply…"
         autoFocus={autoFocus}
         aria-invalid={error ? true : undefined}
-        onFocus={() => {
-          if (!requireAuth('reply', { pendingAction: { type: 'reply', postId: post.id, parentId } })) {
-            ref.current?.blur();
-            return;
-          }
-          setOpen(true);
-        }}
+        onFocus={() => setOpen(true)}
         onChange={(e) => setBody(e.target.value)}
         onKeyDown={onKeyDown}
       />
