@@ -21,10 +21,12 @@ export const SUPABASE_ANON_KEY = anonKey ?? '';
  * is a function only to OBSERVE a recovery redirect while its params still exist
  * (D-014); it returns auth-js's own rule unchanged.
  */
+const isBrowser = typeof window !== 'undefined';
+
 export const authClientOptions: SupabaseClientOptions<'public'> = {
   auth: {
-    persistSession: true,
-    autoRefreshToken: true,
+    persistSession: isBrowser,
+    autoRefreshToken: isBrowser,
     detectSessionInUrl: (_url: URL, params: Record<string, string>) => {
       if (isRecoveryRedirect(params)) recoverySignal.mark();
       // An OAuth or email sign-in link brought a session back (not a password reset):

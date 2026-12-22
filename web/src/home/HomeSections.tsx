@@ -27,7 +27,7 @@ import { BoardCard, CategoryCard, FollowScopeButton, Section, SeeAll } from '../
 import { useClaim } from '../claim/ClaimDialog';
 import { cx } from '../lib/cx';
 import { useViewer } from '../lib/viewer';
-import { LoadError } from '../posts/PostList';
+import { LoadError } from '../ui/LoadError';
 import { useAuthDialog, useRequireAuth } from '../shell/auth';
 import { BoardAvatar, Button, HubAvatar, Icon, SkeletonBlock, StatusPill, TabPanel, Tabs, TeamPill, TYPE_META, useToast, type IconName } from '../ui';
 import {

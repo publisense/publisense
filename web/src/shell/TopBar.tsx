@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
-import { useDmUnread, useMessagesEnabled, useUnreadCount } from '../api';
-import { cx } from '../lib/cx';
 import { useShortcut } from '../lib/useShortcut';
 import { useViewer } from '../lib/viewer';
 import { Button, Icon, Tooltip } from '../ui';
 import { HeaderFrame, headerNavLink } from './HeaderFrame';
 import { GuestMenu } from './GuestMenu';
-import { useNavCollapsed } from './NavRail';
-import { SearchWell } from './SearchWell';
-import { UserMenu } from './UserMenu';
+import { useNavCollapsed } from './navState';
 import { useAuthDialog } from './auth';
 import { routeComposerScope, useComposer } from './composer';
+
+const LazySearchWell = lazy(() => import('./SearchWell').then((m) => ({ default: m.SearchWell })));
+const LazySignedInControls = lazy(() =>
+  import('./SignedInTopBarControls').then((m) => ({ default: m.SignedInTopBarControls })),
+);
 
 /**
  * Full-width sticky TopBar seated above the main column (and optional NavRail on /admin).
@@ -25,9 +26,6 @@ export function TopBar({ showNavToggle = true, drawerOnly = false }: { showNavTo
   const { openAuth } = useAuthDialog();
   const { openComposer } = useComposer();
   const { collapsed, toggle } = useNavCollapsed(drawerOnly);
-  const unread = useUnreadCount(viewer?.id ?? null).data ?? 0;
-  const messages = useMessagesEnabled(viewer?.id ?? null);
-  const dmUnread = useDmUnread(viewer?.id ?? null);
 
   const onPost = () => {
     openComposer(routeComposerScope(pathname));
@@ -72,7 +70,13 @@ export function TopBar({ showNavToggle = true, drawerOnly = false }: { showNavTo
           </nav>
         ) : null
       }
-      center={showSearch ? <SearchWell className="w-full min-w-0 max-w-dialog max-sm:hidden" triggerClassName="h-7 text-sm" /> : null}
+      center={
+        showSearch ? (
+          <Suspense fallback={null}>
+            <LazySearchWell className="w-full min-w-0 max-w-dialog max-sm:hidden" triggerClassName="h-7 text-sm" />
+          </Suspense>
+        ) : null
+      }
       end={
         <>
           <span className="contents max-sm:hidden">
@@ -81,12 +85,10 @@ export function TopBar({ showNavToggle = true, drawerOnly = false }: { showNavTo
               <span className="hidden max-lg:inline">Post</span>
             </Button>
           </span>
-          {viewer && messages ? <MessagesLink count={dmUnread} /> : null}
-          {viewer ? <NotificationBell count={unread} /> : null}
           {viewer ? (
-            <span className="max-sm:hidden">
-              <UserMenu viewer={viewer} placement="topbar" />
-            </span>
+            <Suspense fallback={null}>
+              <LazySignedInControls viewer={viewer} />
+            </Suspense>
           ) : null}
           {!viewer && ready ? (
             <>
@@ -99,59 +101,6 @@ export function TopBar({ showNavToggle = true, drawerOnly = false }: { showNavTo
         </>
       }
     />
-  );
-}
-
-/** The top-bar bell: visible at every width. */
-function NotificationBell({ count }: { count: number }) {
-  return (
-    <NavLink
-      to="/notifications"
-      aria-label={count > 0 ? `Notifications, ${count} new` : 'Notifications'}
-      title="Notifications"
-      className={({ isActive }) =>
-        cx(
-          'relative grid size-8 place-items-center rounded-md no-underline transition-colors duration-120 hover:bg-subtle hover:text-ink',
-          isActive ? 'text-brand' : 'text-ink-secondary',
-        )
-      }
-    >
-      <Icon name="bell" size={18} strokeWidth={1.75} />
-      {count > 0 ? (
-        <span
-          aria-hidden="true"
-          className="absolute top-0 right-0 min-w-4 rounded-pill bg-brand px-1 text-center font-mono text-xs leading-4 font-semibold text-on-brand tabular-nums ring-2 ring-card"
-        >
-          {count > 99 ? '99+' : count}
-        </span>
-      ) : null}
-    </NavLink>
-  );
-}
-
-function MessagesLink({ count }: { count: number }) {
-  return (
-    <NavLink
-      to="/messages"
-      aria-label={count > 0 ? `Messages, ${count} unread` : 'Messages'}
-      title="Messages"
-      className={({ isActive }) =>
-        cx(
-          'relative grid size-8 place-items-center rounded-md no-underline transition-colors duration-120 hover:bg-subtle hover:text-ink',
-          isActive ? 'text-brand' : 'text-ink-secondary',
-        )
-      }
-    >
-      <Icon name="mail" size={18} strokeWidth={1.75} />
-      {count > 0 ? (
-        <span
-          aria-hidden="true"
-          className="absolute top-0 right-0 min-w-4 rounded-pill bg-brand px-1 text-center font-mono text-xs leading-4 font-semibold text-on-brand tabular-nums ring-2 ring-card"
-        >
-          {count > 99 ? '99+' : count}
-        </span>
-      ) : null}
-    </NavLink>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { isLive, useBoards, useHubs, useTrending } from '../api';
+import { isLive, useBoards, useHomePosts, useHubs, useTrending, useWanted } from '../api';
 import {
   CategoriesSection,
   CompaniesSection,
@@ -25,6 +25,9 @@ export function LandingPage() {
   usePageTitle(HOME_TITLE, { full: true });
   const boards = useBoards();
   const hubs = useHubs();
+  // Kick off TopPostsBand queries in wave 1 so they never wait behind boards + hubs.
+  useHomePosts(60, null);
+  useWanted(true, null);
 
   const liveBoards = useMemo(() => (boards.data ?? []).filter(isLive), [boards.data]);
   const liveHubs = useMemo(() => companyHubs(hubs.data ?? []), [hubs.data]);

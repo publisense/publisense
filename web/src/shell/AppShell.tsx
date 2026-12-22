@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { recordEvent } from '../api/analytics';
 import { startHumanSignal } from '../api/funnel';
@@ -16,13 +16,14 @@ import { useViewer } from '../lib/viewer';
 import { ClaimProvider } from '../claim/ClaimDialog';
 import { ComposerProvider } from './composer';
 import { AddProductHost, AddProductProvider } from '../products/AddProductDialog';
-import { NavRail } from './NavRail';
-import { RightRail } from './RightRail';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 import { TabBar } from './TabBar';
 import { TopBar } from './TopBar';
 import { useShellLayout } from './layout';
+
+const LazyNavRail = lazy(() => import('./NavRail').then((m) => ({ default: m.NavRail })));
+const LazyRightRail = lazy(() => import('./RightRail').then((m) => ({ default: m.RightRail })));
 
 /**
  * AppShell (FOUNDATION §5): TopBar · optional NavRail · content ·
@@ -98,7 +99,11 @@ export function AppShell() {
         <div className={cx('flex flex-col bg-page text-ink', fill ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
           <TopBar showNavToggle={signedIn} drawerOnly={!nav} />
           <div className={cx('flex min-w-0 flex-1', fill && 'min-h-0')}>
-            {signedIn ? <NavRail drawerOnly={!nav} /> : null}
+            {signedIn ? (
+              <Suspense fallback={null}>
+                <LazyNavRail drawerOnly={!nav} />
+              </Suspense>
+            ) : null}
             <div className={cx('flex min-w-0 flex-1 flex-col', fill && 'min-h-0')}>
               <div
                 className={cx(
@@ -113,7 +118,11 @@ export function AppShell() {
                 >
                   <Outlet />
                 </main>
-                {rail ? <RightRail /> : null}
+                {rail ? (
+                  <Suspense fallback={null}>
+                    <LazyRightRail />
+                  </Suspense>
+                ) : null}
               </div>
               {!rail && !fill ? (
                 // The wrapper stays without the footer, so content still clears the TabBar at sm.

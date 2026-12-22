@@ -14,6 +14,7 @@ import {
 } from './api';
 import { ThemeProvider } from './lib/ThemeProvider';
 import { useViewer, ViewerProvider } from './lib/viewer';
+import { seedHomeQueryCache, type HomeBootstrap } from './home/homeBootstrap';
 import { ToastProvider } from './ui';
 
 /**
@@ -55,8 +56,20 @@ function AnalyticsExclusionSync({ analytics = false }: { analytics?: boolean }) 
   return <Analytics beforeSend={beforeSendVercelAnalytics} />;
 }
 
-export function Providers({ children, analytics = false }: { children: ReactNode; analytics?: boolean }) {
-  const [client] = useState(createQueryClient);
+export function Providers({
+  children,
+  analytics = false,
+  bootstrap = null,
+}: {
+  children: ReactNode;
+  analytics?: boolean;
+  bootstrap?: HomeBootstrap | null;
+}) {
+  const [client] = useState(() => {
+    const qc = createQueryClient();
+    if (bootstrap) seedHomeQueryCache(qc, bootstrap);
+    return qc;
+  });
   return (
     <QueryClientProvider client={client}>
       <ThemeProvider>

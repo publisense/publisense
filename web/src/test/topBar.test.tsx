@@ -59,7 +59,7 @@ describe('TopBar', () => {
     expect(screen.getByRole('link', { name: 'Publisense home' }).getAttribute('href')).toBe('/');
     expect(screen.queryByRole('link', { name: 'Feed' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Categories' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Search products, posts, hubs' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Search products, posts, hubs' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
 
@@ -80,13 +80,13 @@ describe('TopBar', () => {
     );
 
     expect(screen.getByRole('link', { name: 'Publisense home' }).getAttribute('href')).toBe('/');
-    const messagesLink = screen.getByRole('link', { name: 'Messages, 2 unread' });
-    const notificationsLink = screen.getByRole('link', { name: 'Notifications, 4 new' });
+    const messagesLink = await screen.findByRole('link', { name: 'Messages, 2 unread' });
+    const notificationsLink = await screen.findByRole('link', { name: 'Notifications, 4 new' });
     expect(messagesLink.getAttribute('href')).toBe('/messages');
     expect(notificationsLink.getAttribute('href')).toBe('/notifications');
     expect(messagesLink.className).not.toContain('max-sm:hidden');
     expect(notificationsLink.className).not.toContain('max-sm:hidden');
-    expect(screen.getByRole('button', { name: `Account menu for ${TEST_VIEWER.name}` })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: `Account menu for ${TEST_VIEWER.name}` })).toBeTruthy();
 
     fireEvent.keyDown(document.body, { key: 'c' });
     const composer = await screen.findByRole('dialog', { name: 'Post feedback' });

@@ -31,10 +31,11 @@ export interface UserAvatarProps {
   name?: string;
   src?: string | null;
   size?: AvatarSize;
+  loading?: 'lazy' | 'eager';
   className?: string;
 }
 
-export function UserAvatar({ name, src, size = 'md', className }: UserAvatarProps) {
+export function UserAvatar({ name, src, size = 'md', loading = 'lazy', className }: UserAvatarProps) {
   return (
     <span
       className={cx(
@@ -46,7 +47,7 @@ export function UserAvatar({ name, src, size = 'md', className }: UserAvatarProp
       aria-label={name}
       aria-hidden={name ? undefined : true}
     >
-      {src ? <img src={src} alt="" className="block size-full object-cover" /> : <Silhouette />}
+      {src ? <img src={src} alt="" loading={loading} decoding="async" className="block size-full object-cover" /> : <Silhouette />}
     </span>
   );
 }
@@ -57,13 +58,14 @@ export interface BoardAvatarProps {
   color?: string | null;
   logoSrc?: string | null;
   size?: AvatarSize;
+  loading?: 'lazy' | 'eager';
   className?: string;
   /** Decorative when the board name is already shown next to it. */
   decorative?: boolean;
   ring?: boolean;
 }
 
-export function BoardAvatar({ name, color, logoSrc, size = 'md', className, decorative, ring }: BoardAvatarProps) {
+export function BoardAvatar({ name, color, logoSrc, size = 'md', loading = 'lazy', className, decorative, ring }: BoardAvatarProps) {
   const initial = name.trim().charAt(0).toUpperCase() || '?';
   return (
     <span
@@ -79,7 +81,7 @@ export function BoardAvatar({ name, color, logoSrc, size = 'md', className, deco
         className,
       )}
     >
-      {logoSrc ? <img src={logoSrc} alt="" className="block size-full object-cover" /> : initial}
+      {logoSrc ? <img src={logoSrc} alt="" loading={loading} decoding="async" className="block size-full object-cover" /> : initial}
     </span>
   );
 }

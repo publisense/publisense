@@ -1,10 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { recordEvent } from '../api/analytics';
 import { markSignInOpened, noteViewerForFunnel } from '../api/funnel';
 import { clearPendingAuthAction, savePendingAuthAction, type PendingAuthActionInput } from '../lib/pendingAuthAction';
 import { useViewer } from '../lib/viewer';
-import { AuthDialog, type AuthCloseReason, type AuthMode } from './AuthDialog';
+import type { AuthCloseReason, AuthMode } from './AuthDialog';
+
+const LazyAuthDialog = lazy(() => import('./AuthDialog').then((m) => ({ default: m.AuthDialog })));
 
 /**
  * Opens the AuthDialog from anywhere inside the shell: the sign-in buttons now,
@@ -100,14 +102,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
-      <AuthDialog
-        key={state.key}
-        open={state.open}
-        initialMode={state.mode}
-        reason={state.reason}
-        onBeforeSubmit={persistPending}
-        onClose={onDialogClose}
-      />
+      {state.open ? (
+        <Suspense fallback={null}>
+          <LazyAuthDialog
+            key={state.key}
+            open={state.open}
+            initialMode={state.mode}
+            reason={state.reason}
+            onBeforeSubmit={persistPending}
+            onClose={onDialogClose}
+          />
+        </Suspense>
+      ) : null}
     </AuthContext.Provider>
   );
 }

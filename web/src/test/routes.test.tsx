@@ -65,15 +65,15 @@ function renderAt(path: string, viewer?: Viewer | null) {
 }
 
 describe('routes', () => {
-  it.each(CASES)('%s renders its page', (path, heading) => {
+  it.each(CASES)('%s renders its page', async (path, heading) => {
     renderAt(path);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(heading);
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(heading);
   });
 
-  it('/ renders the signed-in discovery home in the wide TopBar + NavRail shell without a right rail', () => {
+  it('/ renders the signed-in discovery home in the wide TopBar + NavRail shell without a right rail', async () => {
     renderAt('/', TEST_VIEWER);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Home');
-    expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: 'Sidebar' })).toBeNull();
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('button', { name: /sidebar/i })).toBeTruthy();
@@ -82,11 +82,11 @@ describe('routes', () => {
     expect(document.getElementById('main')!.className).toContain('max-w-wide');
   });
 
-  it('/feed renders the feed inside the TopBar + NavRail + RightRail shell when signed in', () => {
+  it('/feed renders the feed inside the TopBar + NavRail + RightRail shell when signed in', async () => {
     renderAt('/feed', TEST_VIEWER);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Feed');
-    expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
-    expect(screen.getByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Feed');
+    expect(await screen.findByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
     expect(document.getElementById('main')!.className).toContain('max-w-content');
   });
 
@@ -95,14 +95,14 @@ describe('routes', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Page not found');
   });
 
-  it('/?scope=following redirects to /feed?scope=following inside the signed-out rail-less TopBar + RightRail shell', () => {
+  it('/?scope=following redirects to /feed?scope=following inside the signed-out rail-less TopBar + RightRail shell', async () => {
     renderAt('/?scope=following');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Following');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Following');
     expect(screen.queryByRole('complementary', { name: 'Main navigation' })).toBeNull();
     const header = screen.getByRole('banner');
     expect(within(header).queryByRole('button', { name: /sidebar/i })).toBeNull();
     expect(within(header).getByRole('link', { name: 'Feed' }).getAttribute('href')).toBe('/feed');
-    expect(screen.getByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
   });
 
   it('unknown paths render NotFound without a docked NavRail while keeping the signed-in TopBar toggle', () => {
@@ -135,14 +135,14 @@ describe('routes', () => {
     expect([...WIDE_WITH_NAV, ...NARROW_WITH_NAV, ...WIDE_NO_NAV, ...FOCUSED_NARROW, ...SITE, ...LANDING, ...RAIL].sort()).toEqual([...paths].sort());
   });
 
-  function expectTopBar({ docked, signedIn }: { docked: boolean; signedIn: boolean }) {
+  async function expectTopBar({ docked, signedIn }: { docked: boolean; signedIn: boolean }) {
     expect(screen.queryByRole('complementary', { name: 'Sidebar' })).toBeNull();
     const header = screen.getAllByRole('banner')[0]!;
     expect(header.className.split(/\s+/)).toContain('flex');
     expect(header.className).not.toContain('max-lg:flex');
-    expect(screen.getAllByRole('button', { name: /search/i }).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole('button', { name: /search/i })).length).toBeGreaterThan(0);
     if (docked) {
-      expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
+      expect(await screen.findByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
     } else {
       expect(screen.queryByRole('complementary', { name: 'Main navigation' })).toBeNull();
     }
@@ -156,41 +156,41 @@ describe('routes', () => {
     }
   }
 
-  it.each(WIDE_WITH_NAV)('%s docks NavRail when signed in and drops it when signed out', (path) => {
+  it.each(WIDE_WITH_NAV)('%s docks NavRail when signed in and drops it when signed out', async (path) => {
     const first = renderAt(path);
-    expectTopBar({ docked: false, signedIn: false });
+    await expectTopBar({ docked: false, signedIn: false });
     expect(document.getElementById('main')!.className).toContain('max-w-wide');
     expect(document.getElementById('main')!.className).not.toContain('max-w-content');
     first.unmount();
 
     renderAt(path, TEST_VIEWER);
-    expectTopBar({ docked: true, signedIn: true });
+    await expectTopBar({ docked: true, signedIn: true });
     expect(document.getElementById('main')!.className).toContain('max-w-wide');
     expect(document.getElementById('main')!.className).not.toContain('max-w-content');
   });
 
-  it.each(NARROW_WITH_NAV)('%s docks NavRail when signed in and drops it when signed out', (path) => {
+  it.each(NARROW_WITH_NAV)('%s docks NavRail when signed in and drops it when signed out', async (path) => {
     const first = renderAt(path);
-    expectTopBar({ docked: false, signedIn: false });
+    await expectTopBar({ docked: false, signedIn: false });
     expect(document.getElementById('main')!.className).toContain('max-w-content');
     first.unmount();
 
     renderAt(path, TEST_VIEWER);
-    expectTopBar({ docked: true, signedIn: true });
+    await expectTopBar({ docked: true, signedIn: true });
     expect(document.getElementById('main')!.className).toContain('max-w-content');
   });
 
-  it.each(WIDE_NO_NAV)('%s keeps NavRail drawer-only when signed in, and uses wide column width', (path) => {
+  it.each(WIDE_NO_NAV)('%s keeps NavRail drawer-only when signed in, and uses wide column width', async (path) => {
     renderAt(path, TEST_VIEWER);
-    expectTopBar({ docked: false, signedIn: true });
+    await expectTopBar({ docked: false, signedIn: true });
     const main = document.getElementById('main')!;
     expect(main.className).toContain('max-w-wide');
     expect(main.className).not.toContain('max-w-content');
   });
 
-  it('/messages docks NavRail when signed in with consistent signed-in TopBar and fill layout', () => {
+  it('/messages docks NavRail when signed in with consistent signed-in TopBar and fill layout', async () => {
     renderAt('/messages', TEST_VIEWER);
-    expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: 'Sidebar' })).toBeNull();
     const header = screen.getAllByRole('banner')[0]!;
     expect(header.className.split(/\s+/)).toContain('flex');
@@ -199,9 +199,9 @@ describe('routes', () => {
     expect(within(header).queryByRole('link', { name: 'Feed' })).toBeNull();
   });
 
-  it.each(FOCUSED_NARROW)('%s keeps NavRail drawer-only when signed in, and uses narrow reading column', (path) => {
+  it.each(FOCUSED_NARROW)('%s keeps NavRail drawer-only when signed in, and uses narrow reading column', async (path) => {
     renderAt(path, TEST_VIEWER);
-    expectTopBar({ docked: false, signedIn: true });
+    await expectTopBar({ docked: false, signedIn: true });
     const main = document.getElementById('main')!;
     expect(main.className).toContain('max-w-content');
     expect(main.className).not.toContain('max-w-wide');
@@ -243,7 +243,7 @@ describe('routes', () => {
     renderAt('/', TEST_VIEWER);
     expect(screen.queryByRole('contentinfo', { name: 'Site footer' })).toBeNull();
     const header = screen.getByRole('banner');
-    fireEvent.click(within(header).getByRole('button', { name: `Account menu for ${TEST_VIEWER.name}` }));
+    fireEvent.click(await within(header).findByRole('button', { name: `Account menu for ${TEST_VIEWER.name}` }));
     for (const [name, href] of [['About', '/about'], ['Terms', '/terms'], ['Privacy', '/privacy']] as const) {
       const item = await screen.findByRole('menuitem', { name });
       expect(item.getAttribute('href')).toBe(href);
@@ -301,10 +301,10 @@ describe('routes', () => {
     expect(main.className).not.toContain('max-w-wide');
   });
 
-  it.each(RAIL)('%s drops NavRail when signed out and docks NavRail + RightRail when signed in', (path) => {
+  it.each(RAIL)('%s drops NavRail when signed out and docks NavRail + RightRail when signed in', async (path) => {
     const first = renderAt(path);
     expect(screen.queryByRole('complementary', { name: 'Main navigation' })).toBeNull();
-    expect(screen.getByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
     expect(document.getElementById('main')!.className).toContain('max-w-content');
     const guestHeader = screen.getAllByRole('banner')[0]!;
     expect(within(guestHeader).queryByRole('button', { name: /sidebar/i })).toBeNull();
@@ -312,8 +312,8 @@ describe('routes', () => {
     first.unmount();
 
     renderAt(path, TEST_VIEWER);
-    expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
-    expect(screen.getByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Main navigation' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
     expect(document.getElementById('main')!.className).toContain('max-w-content');
     const memberHeader = screen.getAllByRole('banner')[0]!;
     expect(within(memberHeader).getByRole('button', { name: /sidebar/i })).toBeTruthy();
@@ -321,9 +321,9 @@ describe('routes', () => {
   });
 
   // About · Terms · Privacy live at the foot of the right rail on desktop.
-  it.each(RAIL)('%s has About, Terms and Privacy in the right rail', (path) => {
+  it.each(RAIL)('%s has About, Terms and Privacy in the right rail', async (path) => {
     renderAt(path);
-    const rail = screen.getByRole('complementary', { name: 'Sidebar' });
+    const rail = await screen.findByRole('complementary', { name: 'Sidebar' });
     const legal = within(rail).getByRole('navigation', { name: 'Legal links' });
     expect(within(legal).getByRole('link', { name: 'About' }).getAttribute('href')).toBe('/about');
     expect(within(legal).getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms');
@@ -331,10 +331,10 @@ describe('routes', () => {
     expect(within(rail).getByText('© 2026 Publisense')).toBeTruthy();
   });
 
-  it('omits duplicate search triggers on /search, keeps Sign in in TopBar, and puts Post feedback inside TabBar', () => {
+  it('omits duplicate search triggers on /search, keeps Sign in in TopBar, and puts Post feedback inside TabBar', async () => {
     renderAt('/search?q=dark%20mode');
     expect(screen.queryByRole('button', { name: 'Search products, posts, hubs' })).toBeNull();
-    expect(screen.getAllByRole('searchbox')).toHaveLength(1);
+    expect(await screen.findAllByRole('searchbox')).toHaveLength(1);
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(within(header).queryByRole('button', { name: 'Join Publisense' })).toBeNull();

@@ -407,7 +407,7 @@ export function PopularChips({ boards }: { boards: Board[] }) {
           to={`/b/${b.slug}`}
           className="inline-flex h-7 shrink-0 items-center gap-2 rounded-pill border border-line pr-3 pl-1 whitespace-nowrap text-ink-secondary no-underline transition-colors duration-120 hover:border-line-strong hover:text-ink max-md:h-tap"
         >
-          <BoardAvatar name={b.name} color={b.color} logoSrc={logoSrc(b)} size="xs" decorative className="rounded-pill" />
+          <BoardAvatar name={b.name} color={b.color} logoSrc={logoSrc(b)} size="xs" loading="eager" decorative className="rounded-pill" />
           {b.name}
         </Link>
       ))}

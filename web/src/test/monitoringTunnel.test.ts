@@ -97,9 +97,9 @@ describe('SDK setup', () => {
     vi.resetModules();
     vi.stubEnv('VITE_SENTRY_DSN', DSN);
     const init = vi.fn();
-    vi.doMock('@sentry/react', () => ({ init, reactErrorHandler: () => () => undefined }));
+    vi.doMock('@sentry/react', () => ({ init, captureException: vi.fn() }));
     const { initMonitoring, MONITORING_TUNNEL } = await import('../lib/monitoring');
-    initMonitoring();
+    await initMonitoring();
     expect(MONITORING_TUNNEL).toBe('/api/monitoring');
     const opts = init.mock.calls[0]![0] as Record<string, unknown>;
     expect(opts.tunnel).toBe('/api/monitoring');

@@ -94,16 +94,16 @@ async function main() {
     });
 
     const mod = await import(`${pathToFileURL(join(SSR_DIR, 'prerender.mjs')).href}?t=${Date.now()}`);
-    if (typeof mod.renderRoute !== 'function') {
-      throw new Error('prerender entry did not export renderRoute');
+    if (typeof mod.renderRoute !== 'function' || typeof mod.renderHome !== 'function') {
+      throw new Error('prerender entry did not export renderRoute/renderHome');
     }
 
-    const homeMarkup = await mod.renderRoute('/');
+    const home = await mod.renderHome();
     const aboutMarkup = await mod.renderRoute('/about');
     const teamsMarkup = await mod.renderRoute('/teams');
     const contactMarkup = await mod.renderRoute('/contact');
 
-    writeFileSync(join(DIST, 'index.html'), injectRoot(shellHtml, homeMarkup));
+    writeFileSync(join(DIST, 'index.html'), injectRoot(shellHtml, `${home.markup}${home.bootstrapScript}`));
     writeFileSync(join(DIST, 'about.html'), injectRoot(applyPageMeta(shellHtml, ABOUT_META), aboutMarkup));
     // /teams and /contact style themselves from a code-split stylesheet; link it in
     // the prerendered file so the markup isn't unstyled before the JS chunk loads.
@@ -113,7 +113,9 @@ async function main() {
       : shellHtml;
     writeFileSync(join(DIST, 'teams.html'), injectRoot(applyPageMeta(marketingShell, TEAMS_META), teamsMarkup));
     writeFileSync(join(DIST, 'contact.html'), injectRoot(applyPageMeta(marketingShell, CONTACT_META), contactMarkup));
-    console.log('prerender: wrote dist/index.html (/), about.html, teams.html and contact.html');
+    console.log(
+      `prerender: wrote dist/index.html (/ ${home.live ? 'with live data' : 'shell only'}), about.html, teams.html and contact.html`,
+    );
   } finally {
     rmSync(SSR_DIR, { recursive: true, force: true });
   }

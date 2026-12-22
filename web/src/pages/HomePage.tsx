@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
-import { isLive, useBoards, useFollowedScopes, useHubs, useTrending, type Board, type Hub } from '../api';
+import { isLive, useBoards, useFollowedScopes, useHomePosts, useHubs, useJustShipped, useTrending, useWanted, type Board, type Hub } from '../api';
 import { HeroSearch, PopularChips } from '../home/HeroSearch';
 import {
   CategoriesSection,
@@ -48,6 +48,10 @@ function SignedInHome({ viewerId, ready = true }: { viewerId: string | null; rea
   const boards = useBoards();
   const hubs = useHubs();
   const follows = useFollowedScopes(viewerId);
+  // Warm Discover's post queries in wave 1 so they never wait behind boards + hubs.
+  useHomePosts(60, viewerId);
+  useWanted(true, viewerId);
+  useJustShipped(90);
 
   const liveBoards = useMemo(() => (boards.data ?? []).filter(isLive), [boards.data]);
   const companies = useMemo(() => companyHubs(hubs.data ?? []), [hubs.data]);
