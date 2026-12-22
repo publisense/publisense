@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 export const SITE_TITLE = 'Publisense';
-export const HOME_TITLE = 'Publisense: public feedback boards for the software you use';
+export const HOME_TITLE = 'Publisense: Customer Feedback Boards and Feature Request Platform';
 
 /** "Title · Publisense", or the site name alone for a null title. */
 export function pageTitle(title: string | null | undefined): string {

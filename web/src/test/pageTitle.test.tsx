@@ -29,7 +29,7 @@ describe('usePageTitle (#159)', () => {
   it('sets a full title without duplicating the site suffix when full is true', () => {
     document.title = 'Publisense';
     const { unmount } = render(<Titled title={HOME_TITLE} full />);
-    expect(document.title).toBe('Publisense: public feedback boards for the software you use');
+    expect(document.title).toBe('Publisense: Customer Feedback Boards and Feature Request Platform');
     unmount();
     expect(document.title).toBe('Publisense');
   });

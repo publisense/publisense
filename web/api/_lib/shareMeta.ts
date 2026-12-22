@@ -7,9 +7,9 @@
  */
 
 export const SITE = 'https://publisense.app';
-export const DEFAULT_TITLE = 'Publisense: public feedback boards for the software you use';
+export const DEFAULT_TITLE = 'Publisense: Customer Feedback Boards and Feature Request Platform';
 export const DEFAULT_DESCRIPTION =
-  'Public feedback boards for the software you use. Report bugs, request features, upvote what matters and hear back from the teams who build it.';
+  'Publisense is a customer feedback platform for software teams. Users report bugs, request features and upvote ideas on public boards. Teams reply, update statuses and share a public roadmap and changelog. Free plan available.';
 
 export interface ShareMeta {
   title: string;
