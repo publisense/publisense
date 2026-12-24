@@ -173,9 +173,10 @@ export function TrendingProductsSection({ trending }: { trending: TrendingProduc
     <Section
       variant="home"
       id="home-trending"
-      title={trending.thisWeek ? 'Trending products this week' : 'Popular products'}
-      sub={trending.thisWeek ? 'Boards with the most new posts in the last seven days.' : 'Boards with the most posts so far.'}
+      title={trending.thisWeek ? 'Trending this week' : 'Most active'}
+      sub={trending.thisWeek ? 'Most new posts in the last 7 days' : 'Most posts so far'}
       action={<SeeAll to="/categories" />}
+      compact
     >
       <ul aria-label="Trending products" className="scrollbar-none -mx-1 my-0 flex list-none snap-x snap-mandatory scroll-px-1 gap-4 overflow-x-auto p-1">
         {trending.boards.map((b) => (
@@ -285,7 +286,7 @@ function PostListSkeleton() {
 }
 
 /** One post: vote box, "Product · Type · 2h" on one line, title, replies and status. */
-function HomePostRow({ post }: { post: PostSummary & { voted?: boolean; following?: boolean } }) {
+export function HomePostRow({ post }: { post: PostSummary & { voted?: boolean; following?: boolean } }) {
   const { viewer } = useViewer();
   const requireAuth = useRequireAuth();
   const { toast } = useToast();
@@ -601,30 +602,35 @@ function CategorySpotlight({ tiles }: { tiles: CategorySummary[] }) {
 export function CompaniesSection({ hubs }: { hubs: Hub[] }) {
   if (hubs.length === 0) return null;
   return (
-    <Section variant="home" id="home-companies" title="Companies on Publisense" sub="Every product from the teams behind them">
-      <ul aria-label="Companies" className="m-0 grid list-none grid-cols-3 gap-4 p-0 max-lg:grid-cols-2 max-md:grid-cols-1">
+    <Section variant="home" id="home-companies" title="Companies" sub="Every product from the teams behind them" compact>
+      <ul aria-label="Companies" className="m-0 grid list-none grid-cols-3 gap-4 p-0 max-lg:grid-cols-2 max-sm:gap-3">
         {hubs.map((h) => {
           const posts = h.boards.reduce((n, b) => n + b.post_count, 0);
-          const extra = h.boards.length - 3;
+          // Four logos, three on phones; the "+N" chip counts whatever is not shown at that width.
+          const wide = h.boards.length - 4;
+          const narrow = h.boards.length - 3;
           return (
-            <li key={h.id} className="flex">
-              <Link to={`/h/${h.slug}`} className={cx(CARD, CARD_HOVER, 'group flex w-full flex-col gap-7 p-5 text-ink no-underline')}>
+            <li key={h.id} className="flex min-w-0">
+              <Link to={`/h/${h.slug}`} className={cx(CARD, CARD_HOVER, 'group flex w-full min-w-0 flex-col gap-7 p-5 text-ink no-underline max-sm:gap-4 max-sm:p-4')}>
                 <span className="flex gap-2" aria-hidden="true">
-                  {h.boards.slice(0, 3).map((b) => (
-                    <BoardAvatar key={b.id} name={b.name} color={b.color} logoSrc={logoSrc(b)} size="lg" decorative />
+                  {h.boards.slice(0, 4).map((b, i) => (
+                    <BoardAvatar key={b.id} name={b.name} color={b.color} logoSrc={logoSrc(b)} size="lg" decorative className={i === 3 ? 'max-sm:hidden' : undefined} />
                   ))}
-                  {extra > 0 ? (
-                    <span className="grid size-8 place-items-center rounded-md border border-line bg-subtle font-mono text-sm text-ink-secondary">+{extra}</span>
+                  {wide > 0 ? (
+                    <span className="grid size-8 shrink-0 place-items-center rounded-md border border-line bg-subtle font-mono text-sm text-ink-secondary max-sm:hidden">+{wide}</span>
+                  ) : null}
+                  {narrow > 0 ? (
+                    <span className="hidden size-8 shrink-0 place-items-center rounded-md border border-line bg-subtle font-mono text-sm text-ink-secondary max-sm:grid">+{narrow}</span>
                   ) : null}
                 </span>
                 <span className="flex items-end justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block truncate text-md font-semibold">{h.name}</span>
-                    <span className="block font-mono text-xs text-ink-muted">
+                    <span className="block truncate font-mono text-xs text-ink-muted">
                       {[plural(h.boards.length, 'product'), posts > 0 ? `${compactCount(posts)} ${posts === 1 ? 'post' : 'posts'}` : ''].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  <span className="text-ink-muted transition-colors duration-120 group-hover:text-brand">
+                  <span className="text-ink-muted transition-colors duration-120 group-hover:text-brand max-sm:hidden">
                     <Icon name="arrow-right" size={16} />
                   </span>
                 </span>

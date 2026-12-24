@@ -206,7 +206,7 @@ describe('feed (/feed)', () => {
 describe('signed-out landing', () => {
   it('shows the discovery landing page when signed out without loading the feed', async () => {
     renderApp({ path: '/' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Feature requests and bugs for the products you use.' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feature requests and bugs for the products you use' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Search products or posts' })).toBeTruthy();
     expect(api.fetchFeed).not.toHaveBeenCalled();
   });
@@ -214,23 +214,12 @@ describe('signed-out landing', () => {
   it('is never shown to a signed-in viewer', async () => {
     renderApp({ signedIn: true, path: '/' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Feature requests and bugs for the products you use.' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Is your product here?' })).toBeNull();
-  });
-
-  it('Claim your product opens the claim dialog before sign-up', async () => {
-    renderApp({ path: '/' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Claim your board' }));
-    const overview = await screen.findByRole('dialog', { name: 'Claim your product' });
-    expect(within(overview).queryByRole('searchbox')).toBeNull();
-    fireEvent.click(within(overview).getByRole('button', { name: 'Get started' }));
-    const auth = await screen.findByRole('dialog', { name: 'Create your account' });
-    expect(within(auth).getByText('Create an account to claim your product’s board. It takes a few seconds.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Feature requests and bugs for the products you use' })).toBeNull();
   });
 });
 
 describe('voting', () => {
-  it('signed out, upvoting on the landing Top posts opens Save your upvote, lights +1 locally, reverts on close, and writes nothing', async () => {
+  it('signed out, upvoting on the landing Latest from users opens Save your upvote, lights +1 locally, reverts on close, and writes nothing', async () => {
     homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ vote_count: 5 })]);
     renderApp({ path: '/' });
     fireEvent.click(await screen.findByRole('button', { name: /Upvote, 5 votes/ }));
@@ -242,7 +231,7 @@ describe('voting', () => {
     expect(screen.getByRole('button', { name: 'Upvote, 5 votes' }).getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('signed in, upvoting on Home Top posts writes as the viewer and patches the row in place', async () => {
+  it('signed in, upvoting on Home Latest from users writes as the viewer and patches the row in place', async () => {
     homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ id: 'home-1', vote_count: 5, voted: false, following: false } as never)]);
     api.setVote.mockResolvedValue(undefined);
     renderApp({ signedIn: true, path: '/' });

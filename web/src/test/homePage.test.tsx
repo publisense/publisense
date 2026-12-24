@@ -12,8 +12,8 @@ import { CURSOR, FIGJAM, FIGMA, FIGMA_HUB, makeBoard, makeSummary, SUPABASE } fr
 import { renderWith } from './renderApp';
 
 /*
- * The signed-out Home (approved mockup, Dec 2026) on production-like data: lots of
- * boards, posts with no votes or replies, nothing shipped, no Editor's pick. Every
+ * The signed-out Home as a product directory (directory mockup v4, Dec 2026) on
+ * production-like data: posts with no votes or replies, nothing shipped. Every
  * section that has nothing honest to show must stay out of the page.
  */
 
@@ -82,33 +82,43 @@ beforeEach(() => {
 });
 
 describe('signed-out Home: real data and empty states', () => {
-  it('renders the hero, How it works and For teams, and hides every empty data section', async () => {
+  it('is a product directory: search, category chips, the headline as a hidden h1, no pitch, and no empty data section', async () => {
     boardsApi.fetchBoards.mockResolvedValue([CURSOR, SUPABASE, FIGMA]);
     renderHome();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Feature requests and bugs for the products you use.' })).toBeTruthy();
-    await screen.findByRole('heading', { name: 'Browse by category' });
-    // Fewer than four boards with posts: no scroller. No posts, nothing shipped, no hubs, no pick.
-    expect(screen.queryByRole('heading', { name: /Trending products|Popular products/ })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Top posts' })).toBeNull();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feature requests and bugs for the products you use' })).toBeTruthy();
+    const chips = await screen.findByRole('navigation', { name: 'Categories' });
+    expect(within(chips).getByText('All').getAttribute('aria-current')).toBe('page');
+    expect(within(chips).getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/c/design');
+    expect(within(chips).queryByRole('link', { name: 'Travel' })).toBeNull();
+    // Fewer than four boards with posts, fewer than six per category, no posts, nothing shipped, no hubs.
+    expect(screen.queryByRole('heading', { name: /Trending this week|Most active/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Design' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Latest from users' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Just shipped' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Companies on Publisense' })).toBeNull();
-    expect(screen.queryByText('Editor’s pick')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Companies' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'How it works' })).toBeNull();
     expect(screen.queryByText(/product boards/)).toBeNull();
-    expect(screen.getByRole('heading', { name: 'How it works' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Is your product here?' })).toBeTruthy();
     expect(screen.getByRole('contentinfo', { name: 'Site footer' })).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Legal links' })).toBeTruthy();
   });
 
-  it('shows the board count eyebrow only from 100 live boards', async () => {
-    boardsApi.fetchBoards.mockResolvedValue(manyBoards(176));
+  it('shows a category as a row of tiles once it has six live boards, with real counts and See all', async () => {
+    boardsApi.fetchBoards.mockResolvedValue(manyBoards(7));
     renderHome();
-    expect(await screen.findByText('Now with 170+ product boards')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'AI assistants' })).toBeTruthy();
+    expect(screen.getByText('7 products · 7 posts')).toBeTruthy();
+    const row = screen.getByRole('list', { name: 'AI assistants products' });
+    const tiles = within(row).getAllByRole('link');
+    expect(tiles).toHaveLength(7);
+    expect(tiles[0]?.getAttribute('href')).toBe('/b/board-0');
+    expect(tiles[0]?.textContent).toContain('1 post');
+    const section = screen.getByRole('region', { name: 'AI assistants' });
+    expect(within(section).getByRole('link', { name: 'See all' }).getAttribute('href')).toBe('/c/ai');
   });
 
-  it('calls the scroller Popular products, not trending, when nothing was posted this week, and hides zero followers', async () => {
+  it('calls the scroller Most active, not trending, when nothing was posted this week, and hides zero followers', async () => {
     renderHome();
-    expect(await screen.findByRole('heading', { name: 'Popular products' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Most active' })).toBeTruthy();
     const list = screen.getByRole('list', { name: 'Trending products' });
     expect(within(list).getAllByRole('article')).toHaveLength(4);
     expect(list.textContent).toContain('92 posts · 4.1k followers');
@@ -118,23 +128,31 @@ describe('signed-out Home: real data and empty states', () => {
   it('says this week once boards have new posts', async () => {
     boardsApi.fetchTrending.mockResolvedValue([{ ...FIGJAM, recent: 2 }]);
     renderHome();
-    expect(await screen.findByRole('heading', { name: 'Trending products this week' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Trending this week' })).toBeTruthy();
   });
 
-  it('with no votes, Top posts drops Most wanted and shows no 0 counts', async () => {
+  it('lists the newest posts in Latest from users, newest first, with no 0 counts', async () => {
     homeApi.fetchHomePosts.mockResolvedValue([
-      makeSummary({ id: 'p1', title: 'Newest post', vote_count: 0, reply_count: 0, status: 'open', created_at: new Date().toISOString() }),
       makeSummary({ id: 'p2', title: 'Older post', vote_count: 0, reply_count: 0, status: 'open', created_at: new Date(Date.now() - 3600_000).toISOString() }),
+      makeSummary({ id: 'p1', title: 'Newest post', vote_count: 0, reply_count: 0, status: 'open', created_at: new Date().toISOString() }),
     ]);
     renderHome();
-    expect(await screen.findByRole('heading', { name: 'Top posts' })).toBeTruthy();
-    expect(screen.queryByRole('tab', { name: 'Most wanted' })).toBeNull();
-    const list = screen.getByRole('list', { name: 'New posts' });
+    expect(await screen.findByRole('heading', { name: 'Latest from users' })).toBeTruthy();
+    const list = screen.getByRole('list', { name: 'Latest posts' });
     const rows = within(list).getAllByRole('article');
     expect(rows[0]?.textContent).toContain('Newest post');
     const vote = within(rows[0]!).getByRole('button', { name: 'Upvote, 0 votes' });
     expect(vote.textContent).toBe('');
     expect(list.textContent).not.toMatch(/\bOpen\b/);
+  });
+
+  it('keeps Latest from users to six posts', async () => {
+    homeApi.fetchHomePosts.mockResolvedValue(
+      Array.from({ length: 9 }, (_, i) => makeSummary({ id: `p${i}`, title: `Post ${i}`, created_at: new Date(Date.now() - i * 60_000).toISOString() })),
+    );
+    renderHome();
+    const list = await screen.findByRole('list', { name: 'Latest posts' });
+    expect(within(list).getAllByRole('article')).toHaveLength(6);
   });
 
   it('upvoting signed out lights +1 locally while sign-up is open, reverts on close, and writes nothing', async () => {
@@ -151,14 +169,6 @@ describe('signed-out Home: real data and empty states', () => {
     expect(postsApi.setVote).not.toHaveBeenCalled();
   });
 
-  it('shows Most wanted once a post has votes', async () => {
-    homeApi.fetchHomePosts.mockResolvedValue([makeSummary({ vote_count: 0 })]);
-    postsApi.fetchWanted.mockResolvedValue([makeSummary({ id: 'w', title: 'Wanted one', vote_count: 4 })]);
-    renderHome();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Most wanted' }));
-    expect(within(screen.getByRole('list', { name: 'Most wanted posts' })).getByText('Wanted one')).toBeTruthy();
-  });
-
   it('shows Just shipped with the team note when something shipped recently', async () => {
     homeApi.fetchJustShipped.mockResolvedValue([
       { post: makeSummary({ title: 'Channel switcher', status: 'shipped', vote_count: 0 }), shipped_at: new Date().toISOString(), note: 'Live in Settings.' },
@@ -169,14 +179,19 @@ describe('signed-out Home: real data and empty states', () => {
     expect(screen.getByText('“Live in Settings.”')).toBeTruthy();
   });
 
-  it('lists categories with real counts and companies with two or more products', async () => {
+  it('lists companies with two or more products', async () => {
     boardsApi.fetchHubs.mockResolvedValue([FIGMA_HUB]);
     renderHome();
-    const cats = await screen.findByRole('list', { name: 'Categories' });
-    expect(within(cats).getByRole('link', { name: /Design\s*2 products/ }).getAttribute('href')).toBe('/c/design');
-    expect(within(cats).queryByText(/Travel/)).toBeNull();
     const companies = await screen.findByRole('list', { name: 'Companies' });
     expect(within(companies).getByRole('link', { name: /Figma/ }).getAttribute('href')).toBe('/h/figma');
+    expect(companies.textContent).toContain('2 products · 7 posts');
+  });
+
+  it('lists the newest boards in New on Publisense, each with Follow', async () => {
+    renderHome();
+    const list = await screen.findByRole('list', { name: 'New boards' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(list).getAllByRole('button', { name: /^Follow / }).length).toBe(4);
   });
 });
 
@@ -200,7 +215,7 @@ describe('signed-out Home: hero search', () => {
   it('typing lists matching products with the match in bold, a search row, and Enter opens the active option', async () => {
     const { router } = renderHome();
     const input = await screen.findByRole('combobox', { name: 'Search products or posts' });
-    await screen.findByRole('heading', { name: 'Browse by category' });
+    await screen.findByRole('heading', { name: 'Most active' });
     fireEvent.change(input, { target: { value: 'fig' } });
     const list = screen.getByRole('listbox', { name: 'Suggestions' });
     const products = within(list).getByRole('group', { name: 'Products' });
@@ -217,7 +232,7 @@ describe('signed-out Home: hero search', () => {
   it('offers to add the product when nothing matches, and Enter with nothing active searches', async () => {
     const { router } = renderHome();
     const input = await screen.findByRole('combobox', { name: 'Search products or posts' });
-    await screen.findByRole('heading', { name: 'Browse by category' });
+    await screen.findByRole('heading', { name: 'Most active' });
     fireEvent.change(input, { target: { value: 'Zorblax' } });
     expect(screen.getByText('Add “Zorblax” as a product')).toBeTruthy();
     fireEvent.keyDown(input, { key: 'Escape' });

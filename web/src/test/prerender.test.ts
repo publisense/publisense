@@ -34,10 +34,8 @@ function sampleBootstrap(): HomeBootstrap {
 describe('build-time prerendering', () => {
   it('renders crawlable HTML for / in Node', async () => {
     const html = await renderRoute('/');
-    expect(html).toContain('Feature requests and bugs for the products you use.');
-    expect(html).toContain('Upvote what matters, follow along, and see what teams ship.');
-    expect(html).toContain('How it works');
-    expect(html).toContain('Is your product here?');
+    expect(html).toContain('Feature requests and bugs for the products you use');
+    expect(html).toContain('Search products or posts');
     expect(html).toContain('Public feedback boards for the products you use.');
     expect(html).toContain('href="/about"');
   });
@@ -45,13 +43,11 @@ describe('build-time prerendering', () => {
   it('renders complete populated / HTML without skeletons when live bootstrap data is provided', async () => {
     const bootstrap = sampleBootstrap();
     const html = await renderRoute('/', { bootstrap });
-    expect(html).toContain('Now with 100+ product boards');
-    expect(html).toContain('Popular:');
-    expect(html).toContain('Trending products this week');
-    expect(html).toContain('Top posts');
+    expect(html).toContain('aria-label="Categories"');
+    expect(html).toContain('Trending this week');
+    expect(html).toContain('Latest from users');
     expect(html).toContain('New on Publisense');
-    expect(html).toContain('Browse by category');
-    expect(html).toContain('Companies on Publisense');
+    expect(html).toContain('Companies');
     expect(html).toContain('Support instant prerendered snapshots');
     expect(html).not.toContain('aria-busy="true"');
   });

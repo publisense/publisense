@@ -1,4 +1,4 @@
-import { diversifyByBoard, isLive, isProductFamily, type Board, type Hub, type PostSummary, type ShippedItem } from '../api';
+import { diversifyByBoard, isLive, isProductFamily, plural, summarizeCategories, type Board, type BoardCategory, type Hub, type PostSummary, type ShippedItem } from '../api';
 
 /*
  * Ranking and empty-state rules for the signed-out Home (approved mockup, Dec 2026).
@@ -193,4 +193,54 @@ export function companyHubs(hubs: Hub[], limit = 6): Hub[] {
     .filter((h) => (h.status ?? 'live') === 'live' && isProductFamily(h.boards.length))
     .sort((a, b) => b.boards.length - a.boards.length || b.follower_count - a.follower_count || a.name.localeCompare(b.name))
     .slice(0, limit);
+}
+
+// ------------------------------------------------------------------ directory (mockup v4, Dec 2026)
+
+/** A category with its live boards and post total, for the chips and the tile rows. */
+export interface CategoryRow {
+  category: BoardCategory;
+  label: string;
+  count: number;
+  posts: number;
+  boards: Board[];
+}
+
+/** A category row needs this many live boards to read as a row, not a stub. */
+const ROW_MIN_BOARDS = 6;
+/** Category rows on Home, threaded between the other sections. */
+const ROW_COUNT = 5;
+const ROW_LIMIT = 12;
+
+/** Every category with live boards: most posts first, then most boards, then the canonical order. */
+export function categoryRows(boards: Board[], limit = ROW_LIMIT): CategoryRow[] {
+  const rows: CategoryRow[] = summarizeCategories(boards).map((c) => {
+    const list = boards
+      .filter((b) => isLive(b) && b.category === c.category)
+      .sort((a, b) => b.post_count - a.post_count || b.follower_count - a.follower_count || a.name.localeCompare(b.name));
+    return { category: c.category, label: c.label, count: list.length, posts: list.reduce((n, b) => n + b.post_count, 0), boards: list.slice(0, limit) };
+  });
+  // Array.prototype.sort is stable, so ties keep the canonical order.
+  return rows.sort((a, b) => b.posts - a.posts || b.count - a.count);
+}
+
+/** The category tile rows Home shows: the busiest categories with at least six live boards, at most five. */
+export function homeCategoryRows(rows: CategoryRow[], min = ROW_MIN_BOARDS, count = ROW_COUNT): CategoryRow[] {
+  return rows.filter((r) => r.count >= min).slice(0, count);
+}
+
+/** "30 products · 184 posts": posts only above zero. */
+export function categoryRowSub(row: Pick<CategoryRow, 'count' | 'posts'>): string {
+  return [plural(row.count, 'product'), row.posts > 0 ? plural(row.posts, 'post') : ''].filter(Boolean).join(' · ');
+}
+
+/** Under a tile: its post count, else "No posts yet". */
+export function tileMeta(b: Pick<Board, 'post_count'>): string {
+  return b.post_count > 0 ? plural(b.post_count, 'post') : 'No posts yet';
+}
+
+/** Live boards added in the last `days` days (the New on Publisense subline). */
+export function addedWithin(boards: Board[], days = 7, now: Date = new Date()): number {
+  const since = now.getTime() - days * DAY;
+  return boards.filter((b) => isLive(b) && new Date(b.created_at).getTime() >= since).length;
 }

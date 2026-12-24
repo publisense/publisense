@@ -464,11 +464,10 @@ describe('pending boards', () => {
   it('stay out of Home even for the people RLS lets read them', async () => {
     boardsApi.fetchBoards.mockResolvedValue([CURSOR, ACME, makeBoard({ id: 'b0000000-0000-4000-8000-0000000000a2', slug: 'beta', name: 'Beta', status: 'pending', created_by: OTHER.id })]);
     renderApp('/home');
-    const cats = await screen.findByRole('list', { name: 'Categories' });
-    expect(within(cats).getByText('Code editors')).toBeTruthy();
-    expect(within(cats).getByRole('link', { name: /Code editors/ }).textContent).toContain('1 product');
+    const cats = await screen.findByRole('navigation', { name: 'Categories' });
+    expect(within(cats).getByRole('link', { name: 'Code editors' })).toBeTruthy();
     expect(within(cats).queryByText('Productivity')).toBeNull();
-    // Nowhere on Home, not just the category cards.
+    // Nowhere on Home, not just the category chips.
     expect(screen.queryByText('Acme Notes')).toBeNull();
     expect(screen.queryByText('Beta')).toBeNull();
     // Adding a product lives in Home's search dropdown now, not a box under the sections.
