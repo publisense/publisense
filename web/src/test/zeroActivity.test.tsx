@@ -112,14 +112,13 @@ describe('discovery home while quiet', () => {
       { path, viewer: TEST_VIEWER },
     );
 
-  it('has no Trending section, counts products per category without zero counters, and hides Top posts when empty', async () => {
+  it('has no Trending section, lists the categories as chips without zero counters, and hides Latest from users when empty', async () => {
     renderHome();
-    const cats = await screen.findByRole('list', { name: 'Categories' });
-    expect(screen.queryByRole('heading', { name: /Trending|Popular products/ })).toBeNull();
-    expect(within(cats).getByText('Code editors')).toBeTruthy();
-    expect(within(cats).getByText('2 products')).toBeTruthy();
-    expect(cats.textContent).not.toMatch(/\b0 (posts|followers)\b/);
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Top posts' })).toBeNull());
+    const cats = await screen.findByRole('navigation', { name: 'Categories' });
+    expect(screen.queryByRole('heading', { name: /Trending|Most active/ })).toBeNull();
+    expect(within(cats).getByRole('link', { name: 'Code editors' })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/\b0 (posts|followers)\b/);
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Latest from users' })).toBeNull());
     expect(screen.queryByText(/No .* posts yet/)).toBeNull();
   });
 

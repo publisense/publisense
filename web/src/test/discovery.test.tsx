@@ -659,7 +659,7 @@ describe('header follower count', () => {
 });
 
 describe('signed-in discovery home', () => {
-  it('shows the homepage search and the shared Home sections, omitting Your products when following none and the signed-out pitch', async () => {
+  it('shows the homepage search, category chips and the shared directory sections, omitting Following when following none and the signed-out pitch', async () => {
     boardsApi.fetchTrending.mockResolvedValue([{ ...SUPABASE, recent: 3 }]);
     postsApi.fetchHomePosts.mockResolvedValue([makeSummary({ id: 'p-h1', title: 'Branching for preview databases', vote_count: 80 })]);
     renderAt('/', true);
@@ -667,9 +667,9 @@ describe('signed-in discovery home', () => {
     // The homepage's inline search, not the old full-width palette trigger.
     expect(screen.getByRole('combobox', { name: 'Search products or posts' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Search products, posts, hubs' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Your products' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Following' })).toBeNull();
     // Supabase had a post this week, so it leads the scroller and the title says so.
-    expect(await screen.findByRole('heading', { name: 'Trending products this week' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Trending this week' })).toBeTruthy();
     const scroller = screen.getByRole('list', { name: 'Trending products' });
     expect(within(scroller).getAllByRole('article').map((a) => within(a).getAllByRole('link')[0]?.textContent)).toEqual([
       'Supabase',
@@ -678,15 +678,12 @@ describe('signed-in discovery home', () => {
       'FigJam',
     ]);
     expect(await screen.findByText('Branching for preview databases')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Top posts' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Latest from users' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /^Figma\b.*2 products/ }).getAttribute('href')).toBe('/h/figma');
-    const cats = screen.getByRole('list', { name: 'Categories' });
-    expect(within(cats).getByText('Code editors')).toBeTruthy();
-    expect(within(cats).getByText('Design')).toBeTruthy();
-    expect(within(cats).getByText('Dev platforms')).toBeTruthy();
-    expect(within(cats).getByRole('link', { name: /Design/ }).textContent).toContain('2 products');
-    // Members already get the digest; the sign-up pitch and For teams stay signed out.
-    expect(screen.queryByRole('heading', { name: 'Get the weekly digest' })).toBeNull();
+    const chips = screen.getByRole('navigation', { name: 'Categories' });
+    expect(within(chips).getByRole('link', { name: 'Code editors' }).getAttribute('href')).toBe('/c/code');
+    expect(within(chips).getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/c/design');
+    expect(within(chips).getByRole('link', { name: 'Dev platforms' }).getAttribute('href')).toBe('/c/dev');
     expect(screen.queryByRole('heading', { name: 'How it works' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Is your product here?' })).toBeNull();
     // No dashed "Can't find a product? Add it" box: adding lives in the search dropdown.
@@ -696,7 +693,7 @@ describe('signed-in discovery home', () => {
     expect(await screen.findByRole('option', { name: /Can’t find it\? Add “Zzyzx Notes” as a product/ })).toBeTruthy();
   });
 
-  it('shows Your products above Trending when following boards or hubs, with Following feed shortcut and expand toggle', async () => {
+  it('shows Following above Trending when following boards or hubs, with a shortcut to the Following feed', async () => {
     const extraBoards = Array.from({ length: 6 }, (_, i) =>
       makeBoard({ id: `b-extra-${i}`, slug: `extra-${i}`, name: `Extra ${i}`, post_count: 20 - i, follower_count: 5 }),
     );
@@ -709,42 +706,31 @@ describe('signed-in discovery home', () => {
       ]),
     );
     renderAt('/', true);
-    const heading = await screen.findByRole('heading', { name: 'Your products' });
-    const trendingHeading = await screen.findByRole('heading', { name: 'Popular products' });
-    // Your products appears above Trending in document order.
+    const heading = await screen.findByRole('heading', { name: 'Following' });
+    const trendingHeading = await screen.findByRole('heading', { name: 'Most active' });
     expect(heading.compareDocumentPosition(trendingHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'See posts' }).getAttribute('href')).toBe('/feed?scope=following');
+    expect(screen.getByRole('link', { name: 'Your feed' }).getAttribute('href')).toBe('/feed?scope=following');
 
-    const strip = screen.getByRole('list', { name: 'Your followed products' });
-    expect(within(strip).getAllByRole('link')).toHaveLength(6);
-    expect(within(strip).getByRole('link', { name: /Cursor/ }).getAttribute('href')).toBe('/b/cursor');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }));
-    expect(within(strip).getAllByRole('link')).toHaveLength(8);
-    expect(within(strip).getByRole('link', { name: /Figma hub/ }).getAttribute('href')).toBe('/h/figma');
-    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
-    expect(within(strip).getAllByRole('link')).toHaveLength(6);
+    const row = screen.getByRole('list', { name: 'Products you follow' });
+    expect(within(row).getAllByRole('link')).toHaveLength(8);
+    expect(within(row).getByRole('link', { name: /Cursor/ }).getAttribute('href')).toBe('/b/cursor');
+    expect(within(row).getByRole('link', { name: /Figma/ }).getAttribute('href')).toBe('/h/figma');
   });
 
-  it('switches Top posts tabs, upvotes as the viewer, and opens the Categories page from See all', async () => {
-    postsApi.fetchHomePosts.mockResolvedValue([
-      makeSummary({ id: 'p-new', title: 'Newest item', vote_count: 0, created_at: new Date().toISOString() }),
-    ]);
-    postsApi.fetchWanted.mockResolvedValue([makeSummary({ id: 'p-w1', title: 'Wanted request', vote_count: 40 })]);
-    const { router } = renderAt('/', true);
-    expect(await screen.findByRole('tab', { name: 'Most wanted' })).toBeTruthy();
+  it('upvotes a latest post as the viewer', async () => {
+    postsApi.fetchHomePosts.mockResolvedValue([makeSummary({ id: 'p-w1', title: 'Wanted request', vote_count: 40 })]);
+    renderAt('/', true);
+    const list = await screen.findByRole('list', { name: 'Latest posts' });
     expect(postsApi.fetchHomePosts).toHaveBeenCalledWith(60, TEST_VIEWER.id);
-    expect(postsApi.fetchWanted).toHaveBeenCalledWith(20, TEST_VIEWER.id);
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Most wanted' }));
-    const panel = await screen.findByRole('tabpanel', { name: 'Most wanted' });
-    expect(within(panel).getByText('Wanted request')).toBeTruthy();
-    fireEvent.click(within(panel).getByRole('button', { name: 'Upvote, 40 votes' }));
-    expect(await within(panel).findByRole('button', { name: 'Remove upvote, 41 votes' })).toBeTruthy();
+    fireEvent.click(within(list).getByRole('button', { name: 'Upvote, 40 votes' }));
+    expect(await within(list).findByRole('button', { name: 'Remove upvote, 41 votes' })).toBeTruthy();
     expect(postsApi.setVote).toHaveBeenCalledWith('p-w1', TEST_VIEWER.id, true);
+  });
 
-    const categories = screen.getByRole('region', { name: 'Browse by category' });
-    fireEvent.click(within(categories).getByRole('link', { name: 'See all' }));
+  it('opens the Categories page from Trending See all', async () => {
+    const { router } = renderAt('/', true);
+    const trending = await screen.findByRole('region', { name: 'Most active' });
+    fireEvent.click(within(trending).getByRole('link', { name: 'See all' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/categories'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Categories' })).toBeTruthy();
     const allCats = screen.getByRole('list', { name: 'Categories' });
@@ -753,17 +739,17 @@ describe('signed-in discovery home', () => {
     expect(within(allCats).queryByRole('link', { name: /Travel/ })).toBeNull();
   });
 
-  it('leaves Top posts out when there are no posts, keeping the rail', async () => {
+  it('leaves Latest from users out when there are no posts', async () => {
     renderAt('/', true);
-    await screen.findByRole('list', { name: 'Categories' });
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Top posts' })).toBeNull());
-    expect(screen.getByRole('complementary', { name: 'More on Publisense' })).toBeTruthy();
+    await screen.findByRole('navigation', { name: 'Categories' });
+    await screen.findByRole('heading', { name: 'Most active' });
+    expect(screen.queryByRole('heading', { name: 'Latest from users' })).toBeNull();
   });
 
-  it('opens category cards on a dedicated page whose board cards leave out the category', async () => {
+  it('opens a category chip on a dedicated page whose board cards leave out the category', async () => {
     const { router } = renderAt('/', true);
-    const cats = await screen.findByRole('list', { name: 'Categories' });
-    fireEvent.click(within(cats).getByRole('link', { name: /Dev platforms/ }));
+    const chips = await screen.findByRole('navigation', { name: 'Categories' });
+    fireEvent.click(within(chips).getByRole('link', { name: 'Dev platforms' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/dev'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Dev platforms' })).toBeTruthy();
     const card = await screen.findByRole('article');
@@ -784,8 +770,8 @@ describe('signed-in discovery home', () => {
   it('leaves out a company with a single live product', async () => {
     boardsApi.fetchHubs.mockResolvedValue([{ ...FIGMA_HUB, boards: [FIGMA] }]);
     renderAt('/', true);
-    await screen.findByRole('list', { name: 'Categories' });
-    expect(screen.queryByRole('heading', { name: 'Companies on Publisense' })).toBeNull();
+    await screen.findByRole('heading', { name: 'Most active' });
+    expect(screen.queryByRole('heading', { name: 'Companies' })).toBeNull();
   });
 
   it('lists the newest boards in New on Publisense', async () => {
@@ -793,9 +779,10 @@ describe('signed-in discovery home', () => {
     const olderNew = makeBoard({ id: 'b-new-2', slug: 'raycast', name: 'Raycast', post_count: 0, follower_count: 0, created_at: new Date(Date.now() - 3 * 86400_000).toISOString() });
     boardsApi.fetchBoards.mockResolvedValue([CURSOR, SUPABASE, FIGMA, FIGJAM, olderNew, newest]);
     renderAt('/', true);
-    const card = await screen.findByRole('region', { name: 'New on Publisense' });
-    const names = within(card).getAllByRole('link').map((l) => l.textContent);
+    const section = await screen.findByRole('region', { name: 'New on Publisense' });
+    const names = within(section).getAllByRole('link').filter((l) => l.getAttribute('href')?.startsWith('/b/')).map((l) => l.textContent);
     expect(names.slice(0, 2)).toEqual(['Linear', 'Raycast']);
+    expect(within(section).getByText(/2 boards added in the last 7 days/)).toBeTruthy();
   });
 });
 

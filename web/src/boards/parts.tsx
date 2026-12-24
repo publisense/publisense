@@ -332,6 +332,7 @@ export function Section({
   children,
   id,
   variant = 'page',
+  compact = false,
   className,
 }: {
   title: string;
@@ -341,11 +342,13 @@ export function Section({
   children: ReactNode;
   id: string;
   variant?: 'page' | 'home';
+  /** Home's directory rows sit closer together (directory mockup v4). */
+  compact?: boolean;
   className?: string;
 }) {
   if (variant === 'home') {
     return (
-      <section aria-labelledby={id} className={cx('py-9 max-sm:py-8', className)}>
+      <section aria-labelledby={id} className={cx(compact ? 'py-6 max-sm:py-5' : 'py-9 max-sm:py-8', className)}>
         {/* Title and "See all" share a row at every width; the subline sits under both. */}
         <div className="mb-6">
           <div className="flex items-center justify-between gap-4">
