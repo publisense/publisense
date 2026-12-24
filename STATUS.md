@@ -105,19 +105,19 @@ _CI steps read from `.github/workflows/ci.yml`; v2 test counts are under v2 buil
 
 <!-- status:live:start — refreshed by `node scripts/status.mjs --live`; may lag until the next scheduled refresh -->
 
-_probed 2026-12-17T06:00:31Z · anything that could not be read says `unknown` rather than guessing_
+_probed 2026-12-24T06:00:31Z · anything that could not be read says `unknown` rather than guessing_
 
 ### Production
 
-- https://publisense.app → **200** · served entry bundle `/assets/index-D6hLZZKW.js`
+- https://publisense.app → **200** · served entry bundle `/assets/index-Dh6cN5mB.js`
 - www → 308 → https://publisense.app/
-- production deployment: `d059431` (READY, 2026-12-17T04:34:17.802Z)
+- production deployment: `71ac860` (READY, 2026-12-22T05:56:03.741Z)
 
 ### Data
 
-- board **59** · hub **46** · post **372** · reply **0** · vote **0** · follow **20** · profile **3** · status_event **0**
+- board **175** · hub **160** · post **350** · reply **0** · vote **0** · follow **19** · profile **3** · status_event **0**
 - counted with an authenticated probe; as an anonymous visitor these read: follow = restricted
-- post: **372** total = **372 imported** (no author, sourced elsewhere) + **0 from members**
+- post: **350** total = **350 imported** (no author, sourced elsewhere) + **0 from members**
 - auth users: **3**
 
 > ⚠️ Imported posts carry no author — each one links to the source it came from (`D-011`). Printed so traction is never claimed without the split.
@@ -131,7 +131,7 @@ _probed 2026-12-17T06:00:31Z · anything that could not be read says `unknown` r
 ### Work queue
 
 - open issues: #330 Post-launch: three-tier business model (Free Ledger / Team Pro / Hub Growth) & billing roadmap · #318 Launch: define measurable metrics and track the daily gate · #317 Launch: Show HN + X / Product Hunt — Jan 26 + Feb 2 if gate passes; Feb 2 + Feb 9 if missed · #316 Launch: upgrade Supabase to Pro for launch month · #315 Launch: prepare launch assets · #314 Launch: hit the Jan 25 exit gate · #313 Launch: outreach, users first (Dec 7 to 20), then teams (Jan 4 to 22) · #312 Launch: seed Wave 1 and Wave 2 boards to a 3–5 post floor
-- open PRs: #356 chore(deps-dev): bump vite from 6.4.5 to 6.4.6 in /web
+- open PRs: #371 Replace signed-out reply textarea with Sign in to reply button · #370 chore: refresh the live status block
 
 <!-- status:live:end -->
 
